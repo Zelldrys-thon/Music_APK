@@ -44,6 +44,23 @@ class UpdateBottomSheetDialogFragment : BottomSheetDialogFragment() {
 
         binding.tvCurrentVersionInfo.text = "Versi terpasang: v${BuildConfig.VERSION_NAME} (Code ${BuildConfig.VERSION_CODE})"
 
+        // Populate PAT if previously saved
+        val savedPat = updateManager.getCustomPat()
+        if (savedPat.isNotBlank()) {
+            binding.etUpdatePat.setText(savedPat)
+        }
+
+        binding.btnSaveAndValidatePat.setOnClickListener {
+            val typedPat = binding.etUpdatePat.text.toString().trim()
+            if (typedPat.isBlank()) {
+                Toast.makeText(requireContext(), "Masukkan GitHub PAT terlebih dahulu", Toast.LENGTH_SHORT).show()
+                return@setOnClickListener
+            }
+            updateManager.saveCustomPat(typedPat)
+            Toast.makeText(requireContext(), "PAT disimpan. Memvalidasi rilis...", Toast.LENGTH_SHORT).show()
+            checkUpdates(explicitPat = typedPat)
+        }
+
         binding.btnUpdateLater.setOnClickListener {
             dismiss()
         }
@@ -60,7 +77,8 @@ class UpdateBottomSheetDialogFragment : BottomSheetDialogFragment() {
                     startDownload(update)
                 }
                 else -> {
-                    checkUpdates()
+                    val typedPat = binding.etUpdatePat.text.toString().trim()
+                    checkUpdates(explicitPat = typedPat.ifBlank { null })
                 }
             }
         }
@@ -68,7 +86,7 @@ class UpdateBottomSheetDialogFragment : BottomSheetDialogFragment() {
         checkUpdates()
     }
 
-    private fun checkUpdates() {
+    private fun checkUpdates(explicitPat: String? = null) {
         binding.tvUpdateStatusTitle.text = "Memeriksa GitHub Releases..."
         binding.tvUpdateReleaseNotes.text = "Menghubungi repositori ${com.auralis.music.core.update.UpdateManager.REPO_OWNER}/${com.auralis.music.core.update.UpdateManager.REPO_NAME}..."
         binding.tvUpdateApkSize.visibility = View.GONE
@@ -76,7 +94,7 @@ class UpdateBottomSheetDialogFragment : BottomSheetDialogFragment() {
         binding.btnActionUpdate.isEnabled = false
 
         lifecycleScope.launch {
-            val result = updateManager.checkForUpdates()
+            val result = updateManager.checkForUpdates(explicitPat)
             binding.btnActionUpdate.isEnabled = true
 
             when (result) {
@@ -99,7 +117,7 @@ class UpdateBottomSheetDialogFragment : BottomSheetDialogFragment() {
                 is UpdateCheckResult.NoReleasesFound -> {
                     availableUpdate = null
                     binding.tvUpdateStatusTitle.text = "Belum Ada Rilis di GitHub"
-                    binding.tvUpdateReleaseNotes.text = "Repositori saat ini belum memiliki rilis publik di GitHub Releases. Versi aplikasi lokal Anda (v${BuildConfig.VERSION_NAME}) sudah optimal."
+                    binding.tvUpdateReleaseNotes.text = "Repositori saat ini belum memiliki rilis di GitHub Releases. Versi aplikasi lokal Anda (v${BuildConfig.VERSION_NAME}) sudah optimal."
                     binding.tvUpdateApkSize.visibility = View.GONE
                     binding.btnActionUpdate.text = "Periksa Ulang"
                 }
@@ -120,7 +138,11 @@ class UpdateBottomSheetDialogFragment : BottomSheetDialogFragment() {
         binding.btnActionUpdate.text = "Mengunduh..."
 
         lifecycleScope.launch {
-            updateManager.downloadAndInstallApk(update.apkDownloadUrl, update.latestVersion).collect { progress ->
+            updateManager.downloadAndInstallApk(
+                downloadUrl = update.apkDownloadUrl,
+                version = update.latestVersion,
+                assetApiUrl = update.assetApiUrl
+            ).collect { progress ->
                 if (progress.error != null) {
                     binding.btnActionUpdate.isEnabled = true
                     binding.btnActionUpdate.text = "Coba Unduh Lagi"

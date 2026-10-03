@@ -28,6 +28,16 @@ class UpdateManager(
         const val REPO_OWNER = "Zelldrys-thon"
         const val REPO_NAME = "Music_APK"
         private const val KEY_CUSTOM_PAT = "custom_github_pat"
+
+        fun formatAuthHeader(rawPat: String): String? {
+            val clean = rawPat.trim()
+            if (clean.isBlank()) return null
+            return if (clean.startsWith("Bearer ", ignoreCase = true) || clean.startsWith("token ", ignoreCase = true)) {
+                clean
+            } else {
+                "Bearer $clean"
+            }
+        }
     }
 
     fun getCustomPat(): String {
@@ -38,16 +48,21 @@ class UpdateManager(
         prefs.edit().putString(KEY_CUSTOM_PAT, pat.trim()).apply()
     }
 
-    suspend fun checkForUpdates(): UpdateCheckResult = withContext(Dispatchers.IO) {
+    suspend fun checkForUpdates(explicitPat: String? = null): UpdateCheckResult = withContext(Dispatchers.IO) {
         try {
-            val userPat = getCustomPat()
-            val authHeader = if (userPat.isNotBlank()) "Bearer $userPat" else null
+            val activePat = explicitPat?.trim() ?: getCustomPat()
+            val authHeader = formatAuthHeader(activePat)
 
             val release = gitHubApiService.getLatestRelease(
                 owner = REPO_OWNER,
                 repo = REPO_NAME,
                 authHeader = authHeader
             )
+
+            // If an explicit PAT was verified successfully, persist it
+            if (explicitPat != null && explicitPat.isNotBlank()) {
+                saveCustomPat(explicitPat)
+            }
 
             val remoteTag = release.tagName.removePrefix("v").trim()
             val currentVersion = BuildConfig.VERSION_NAME.removePrefix("v").trim()
@@ -56,14 +71,15 @@ class UpdateManager(
                 val apkAsset = release.assets.firstOrNull { it.name.endsWith(".apk", ignoreCase = true) }
                     ?: release.assets.firstOrNull()
 
-                if (apkAsset != null && apkAsset.browserDownloadUrl.isNotBlank()) {
+                if (apkAsset != null && (apkAsset.browserDownloadUrl.isNotBlank() || apkAsset.url.isNotBlank())) {
                     UpdateCheckResult.UpdateAvailable(
                         latestVersion = remoteTag,
                         currentVersion = currentVersion,
                         releaseName = release.name.ifBlank { "Auralis $remoteTag" },
                         releaseNotes = release.body.ifBlank { "Pembaruan stabilitas dan peningkatan fitur." },
                         apkDownloadUrl = apkAsset.browserDownloadUrl,
-                        apkSize = apkAsset.size
+                        apkSize = apkAsset.size,
+                        assetApiUrl = apkAsset.url
                     )
                 } else {
                     UpdateCheckResult.Error("Versi $remoteTag ditemukan, tetapi file APK belum terlampir di Release.")
@@ -72,10 +88,15 @@ class UpdateManager(
                 UpdateCheckResult.UpToDate(currentVersion)
             }
         } catch (e: retrofit2.HttpException) {
+            val activePat = explicitPat?.trim() ?: getCustomPat()
             if (e.code() == 404) {
-                UpdateCheckResult.NoReleasesFound
+                if (activePat.isBlank()) {
+                    UpdateCheckResult.Error("Repositori ini privat atau rilis belum ada. Masukkan Personal Access Token (PAT) GitHub untuk memvalidasi.")
+                } else {
+                    UpdateCheckResult.NoReleasesFound
+                }
             } else if (e.code() == 401 || e.code() == 403) {
-                UpdateCheckResult.Error("Akses GitHub dibatasi (${e.code()}). Jika repository privat, masukkan Personal Access Token di Pengaturan.")
+                UpdateCheckResult.Error("Akses GitHub ditolak (${e.code()}). Periksa apakah GitHub PAT Anda valid dan memiliki izin 'repo'.")
             } else {
                 UpdateCheckResult.Error("Gagal memeriksa rilis: HTTP ${e.code()}")
             }
@@ -84,7 +105,11 @@ class UpdateManager(
         }
     }
 
-    fun downloadAndInstallApk(downloadUrl: String, version: String): Flow<DownloadProgress> = flow {
+    fun downloadAndInstallApk(
+        downloadUrl: String,
+        version: String,
+        assetApiUrl: String = ""
+    ): Flow<DownloadProgress> = flow {
         emit(DownloadProgress(percent = 0))
 
         val targetDir = File(context.getExternalFilesDir(null), "Download").apply { mkdirs() }
@@ -95,9 +120,17 @@ class UpdateManager(
         }
 
         val userPat = getCustomPat()
-        val requestBuilder = Request.Builder().url(downloadUrl)
+        val authHeader = formatAuthHeader(userPat)
+
+        // For private repositories, download via GitHub API asset URL with application/octet-stream
+        val targetUrl = if (userPat.isNotBlank() && assetApiUrl.isNotBlank()) assetApiUrl else downloadUrl
+        val requestBuilder = Request.Builder().url(targetUrl)
+
         if (userPat.isNotBlank()) {
-            requestBuilder.addHeader("Authorization", "Bearer $userPat")
+            authHeader?.let { requestBuilder.addHeader("Authorization", it) }
+            if (assetApiUrl.isNotBlank()) {
+                requestBuilder.addHeader("Accept", "application/octet-stream")
+            }
         }
 
         val response = okHttpClient.newCall(requestBuilder.build()).execute()

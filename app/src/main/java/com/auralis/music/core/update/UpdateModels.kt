@@ -9,7 +9,8 @@ sealed class UpdateCheckResult {
         val releaseName: String,
         val releaseNotes: String,
         val apkDownloadUrl: String,
-        val apkSize: Long
+        val apkSize: Long,
+        val assetApiUrl: String = ""
     ) : UpdateCheckResult()
 
     data class UpToDate(
