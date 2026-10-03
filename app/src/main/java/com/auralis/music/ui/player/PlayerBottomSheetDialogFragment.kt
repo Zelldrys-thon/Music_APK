@@ -209,10 +209,18 @@ class PlayerBottomSheetDialogFragment : BottomSheetDialogFragment() {
         }
     }
 
+    private var favoriteJob: kotlinx.coroutines.Job? = null
+    private var currentObservingTrackId: String? = null
+
     private fun checkFavoriteStatus(trackId: String) {
-        lifecycleScope.launch {
+        if (currentObservingTrackId == trackId) return
+        currentObservingTrackId = trackId
+        favoriteJob?.cancel()
+        favoriteJob = viewLifecycleOwner.lifecycleScope.launch {
             container.playlistRepository.isFavorite(trackId).collect { isFav ->
-                updateFavoriteIcon(isFav)
+                if (_binding != null) {
+                    updateFavoriteIcon(isFav)
+                }
             }
         }
     }

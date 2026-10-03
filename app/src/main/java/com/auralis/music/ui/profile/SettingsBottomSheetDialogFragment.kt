@@ -42,6 +42,7 @@ class SettingsBottomSheetDialogFragment : BottomSheetDialogFragment() {
         setupAudioQuality()
         setupCacheInfo()
         setupPatConfiguration()
+        setupDeveloperBranding()
 
         binding.btnCloseSettings.setOnClickListener {
             dismiss()
@@ -112,6 +113,34 @@ class SettingsBottomSheetDialogFragment : BottomSheetDialogFragment() {
             container.updateManager.saveCustomPat(pat)
             val msg = if (pat.isNotBlank()) "Token GitHub disimpan dengan aman" else "Token dihapus (akses publik)"
             Toast.makeText(requireContext(), msg, Toast.LENGTH_SHORT).show()
+        }
+    }
+
+    private fun setupDeveloperBranding() {
+        binding.tvDeveloperInfo.text = "Dikembangkan oleh Zell / Zelldrys"
+        binding.tvDeveloperEmail.text = "maxzelldrys@gmail.com"
+        binding.tvDeveloperPhone.text = "088216166515"
+
+        binding.btnContactEmail.setOnClickListener {
+            try {
+                val emailIntent = android.content.Intent(android.content.Intent.ACTION_SENDTO).apply {
+                    data = android.net.Uri.parse("mailto:maxzelldrys@gmail.com?subject=Auralis Music Support")
+                }
+                startActivity(emailIntent)
+            } catch (e: Exception) {
+                Toast.makeText(requireContext(), "Email: maxzelldrys@gmail.com", Toast.LENGTH_SHORT).show()
+            }
+        }
+
+        binding.btnContactPhone.setOnClickListener {
+            try {
+                val dialIntent = android.content.Intent(android.content.Intent.ACTION_DIAL).apply {
+                    data = android.net.Uri.parse("tel:088216166515")
+                }
+                startActivity(dialIntent)
+            } catch (e: Exception) {
+                Toast.makeText(requireContext(), "Nomor: 088216166515", Toast.LENGTH_SHORT).show()
+            }
         }
     }
 

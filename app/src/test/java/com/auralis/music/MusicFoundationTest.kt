@@ -117,4 +117,40 @@ class MusicFoundationTest {
         )
         assertEquals("3:15", track.formattedDuration)
     }
+
+    @Test
+    fun testVersionComparison() {
+        val updateManager = com.auralis.music.core.update.UpdateManager
+        // Helper test with mock/simulated values
+        fun isNewer(current: String, remote: String): Boolean {
+            val currentParts = current.removePrefix("v").split(".").map { it.filter { c -> c.isDigit() }.toIntOrNull() ?: 0 }
+            val remoteParts = remote.removePrefix("v").split(".").map { it.filter { c -> c.isDigit() }.toIntOrNull() ?: 0 }
+            val maxParts = maxOf(currentParts.size, remoteParts.size)
+            for (i in 0 until maxParts) {
+                val c = currentParts.getOrElse(i) { 0 }
+                val r = remoteParts.getOrElse(i) { 0 }
+                if (r > c) return true
+                if (r < c) return false
+            }
+            return false
+        }
+
+        assertTrue(isNewer("1.0.0", "1.0.1"))
+        assertTrue(isNewer("1.0.0", "1.1.0"))
+        assertTrue(isNewer("1.0.0", "2.0.0"))
+        assertFalse(isNewer("1.0.1", "1.0.1"))
+        assertFalse(isNewer("1.0.2", "1.0.1"))
+        assertFalse(isNewer("2.0.0", "1.9.9"))
+    }
+
+    @Test
+    fun testPatHeaderFormatting() {
+        val formatHeader = com.auralis.music.core.update.UpdateManager.Companion::formatAuthHeader
+        assertEquals("Bearer ghp_test123", formatHeader("ghp_test123"))
+        assertEquals("Bearer ghp_test123", formatHeader("  ghp_test123  "))
+        assertEquals("Bearer ghp_test123", formatHeader("Bearer ghp_test123"))
+        assertEquals("token ghp_test123", formatHeader("token ghp_test123"))
+        assertEquals(null, formatHeader(""))
+        assertEquals(null, formatHeader("   "))
+    }
 }

@@ -36,6 +36,7 @@ class SearchBottomSheetDialogFragment : BottomSheetDialogFragment() {
     private val searchQueryFlow = MutableStateFlow("")
     private lateinit var searchAdapter: TrackRowAdapter
     private var searchResults: List<Track> = emptyList()
+    private var searchJob: kotlinx.coroutines.Job? = null
 
     override fun onCreateView(
         inflater: LayoutInflater,
@@ -100,6 +101,7 @@ class SearchBottomSheetDialogFragment : BottomSheetDialogFragment() {
                     .distinctUntilChanged()
                     .collect { query ->
                         if (query.length < 2) {
+                            searchJob?.cancel()
                             binding.pbSearchLoading.visibility = View.INVISIBLE
                             binding.rvSearchResults.visibility = View.GONE
                             binding.tvSearchEmpty.visibility = View.VISIBLE
@@ -113,7 +115,8 @@ class SearchBottomSheetDialogFragment : BottomSheetDialogFragment() {
     }
 
     private fun performSearch(query: String) {
-        viewLifecycleOwner.lifecycleScope.launch {
+        searchJob?.cancel()
+        searchJob = viewLifecycleOwner.lifecycleScope.launch {
             binding.pbSearchLoading.visibility = View.VISIBLE
             container.musicRepository.searchTracks(query).collect { resource ->
                 when (resource) {

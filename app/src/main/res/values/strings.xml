@@ -10,4 +10,7 @@
     <string name="now_playing">Sedang Memutar</string>
     <string name="create_playlist">Buat Playlist Baru</string>
     <string name="no_track_selected">Belum ada lagu dipilih</string>
+    <string name="developer_name">Zell / Zelldrys</string>
+    <string name="developer_email">maxzelldrys@gmail.com</string>
+    <string name="developer_phone">088216166515</string>
 </resources>
