@@ -1,0 +1,120 @@
+package com.auralis.music
+
+import com.auralis.music.core.model.Playlist
+import com.auralis.music.core.model.RepeatMode
+import com.auralis.music.core.model.Track
+import com.auralis.music.data.source.remote.dto.JamendoMusicInfoDto
+import com.auralis.music.data.source.remote.dto.JamendoTagsDto
+import com.auralis.music.data.source.remote.dto.JamendoTrackDto
+import com.auralis.music.data.source.remote.dummy.DummyMusicDataSource
+import com.auralis.music.player.PlayerState
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNotNull
+import org.junit.Assert.assertTrue
+import org.junit.Test
+
+class MusicFoundationTest {
+
+    @Test
+    fun testDummyMusicDataSourceProvidesDiscoveryTracks() {
+        val tracks = DummyMusicDataSource.getDiscoveryTracks(5)
+        assertEquals(5, tracks.size)
+        assertTrue(tracks.all { it.audioUrl.isNotBlank() })
+        assertTrue(tracks.all { it.title.isNotBlank() })
+    }
+
+    @Test
+    fun testDummyMusicDataSourceSearch() {
+        val results = DummyMusicDataSource.searchTracks("Solar")
+        assertTrue(results.isNotEmpty())
+        assertEquals("Solar Flare", results.first().title)
+    }
+
+    @Test
+    fun testDummyMusicDataSourceGenreFilter() {
+        val synthTracks = DummyMusicDataSource.getTracksByGenre("Synthwave")
+        assertTrue(synthTracks.isNotEmpty())
+        assertTrue(synthTracks.all { it.genre.contains("Synthwave", ignoreCase = true) })
+
+        val allTracks = DummyMusicDataSource.getTracksByGenre("Semua")
+        assertEquals(DummyMusicDataSource.getAllTracks().size, allTracks.size)
+    }
+
+    @Test
+    fun testJamendoTrackDtoMapping() {
+        val dto = JamendoTrackDto(
+            id = "1214935",
+            name = "Wish You Were Here",
+            duration = 270,
+            artistId = "441585",
+            artistName = "The.madpix.project",
+            albumName = "Wish You Were Here",
+            albumId = "145774",
+            image = "https://usercontent.jamendo.com?id=145774",
+            audio = "https://prod-1.storage.jamendo.com/audio.mp3",
+            musicInfo = JamendoMusicInfoDto(
+                tags = JamendoTagsDto(
+                    genres = "dance electronic house"
+                )
+            )
+        )
+
+        val domain = dto.toDomain()
+        assertEquals("1214935", domain.id)
+        assertEquals("Wish You Were Here", domain.title)
+        assertEquals("The.madpix.project", domain.artistName)
+        assertEquals("Dance", domain.genre)
+        assertEquals(270, domain.durationSeconds)
+        assertEquals("4:30", domain.formattedDuration)
+    }
+
+    @Test
+    fun testPlaylistModelCreation() {
+        val playlist = Playlist(
+            id = 1L,
+            title = "Chill Out Hits",
+            description = "Santai sore hari",
+            trackCount = 5
+        )
+        assertEquals(1L, playlist.id)
+        assertEquals("Chill Out Hits", playlist.title)
+        assertEquals(5, playlist.trackCount)
+    }
+
+    @Test
+    fun testPlayerStateCalculations() {
+        val sampleTrack = Track(
+            id = "test_1",
+            title = "Test Song",
+            artistName = "Artist",
+            audioUrl = "https://example.com/audio.mp3",
+            durationSeconds = 200
+        )
+
+        val state = PlayerState(
+            currentTrack = sampleTrack,
+            isPlaying = true,
+            currentPositionMs = 50000L,
+            durationMs = 100000L,
+            queue = listOf(sampleTrack),
+            currentIndex = 0
+        )
+
+        assertEquals(0.5f, state.progressFraction, 0.01f)
+        assertFalse(state.hasNext)
+        assertTrue(state.hasPrevious)
+    }
+
+    @Test
+    fun testTrackDurationFormatting() {
+        val track = Track(
+            id = "t1",
+            title = "Format Test",
+            artistName = "Artist",
+            audioUrl = "",
+            durationSeconds = 195 // 3m 15s
+        )
+        assertEquals("3:15", track.formattedDuration)
+    }
+}

@@ -1,0 +1,210 @@
+package com.auralis.music.ui.profile
+
+import android.content.res.ColorStateList
+import android.os.Bundle
+import android.view.LayoutInflater
+import android.view.View
+import android.view.ViewGroup
+import android.widget.Toast
+import androidx.core.content.ContextCompat
+import androidx.fragment.app.Fragment
+import androidx.fragment.app.viewModels
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.lifecycleScope
+import androidx.lifecycle.repeatOnLifecycle
+import androidx.recyclerview.widget.LinearLayoutManager
+import com.auralis.music.AuralisApplication
+import com.auralis.music.BuildConfig
+import com.auralis.music.R
+import com.auralis.music.core.model.Track
+import com.auralis.music.databinding.FragmentProfileBinding
+import com.auralis.music.ui.adapter.TrackRowAdapter
+import com.auralis.music.ui.playlist.SelectPlaylistBottomSheet
+import com.auralis.music.ui.update.UpdateBottomSheetDialogFragment
+import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.launch
+
+class ProfileFragment : Fragment() {
+
+    private var _binding: FragmentProfileBinding? = null
+    private val binding get() = _binding!!
+
+    private val container by lazy {
+        (requireActivity().application as AuralisApplication).container
+    }
+
+    private val viewModel: ProfileViewModel by viewModels {
+        ProfileViewModel.Factory(
+            playlistRepository = container.playlistRepository,
+            historyRepository = container.historyRepository
+        )
+    }
+
+    private lateinit var trackAdapter: TrackRowAdapter
+    private var displayedTracks: List<Track> = emptyList()
+
+    override fun onCreateView(
+        inflater: LayoutInflater,
+        container: ViewGroup?,
+        savedInstanceState: Bundle?
+    ): View {
+        _binding = FragmentProfileBinding.inflate(inflater, container, false)
+        return binding.root
+    }
+
+    override fun onViewCreated(view: View, savedInstanceState: Bundle?) {
+        super.onViewCreated(view, savedInstanceState)
+
+        setupRecyclerView()
+        setupListeners()
+        observeViewModel()
+    }
+
+    private fun setupRecyclerView() {
+        trackAdapter = TrackRowAdapter(
+            onTrackClick = { clickedTrack ->
+                val index = displayedTracks.indexOfFirst { it.id == clickedTrack.id }.coerceAtLeast(0)
+                container.globalMusicPlayer.playQueue(displayedTracks, index)
+                Toast.makeText(requireContext(), "Memutar: ${clickedTrack.title}", Toast.LENGTH_SHORT).show()
+            },
+            onFavoriteToggle = { track ->
+                viewModel.toggleFavorite(track)
+            },
+            onMoreOptionsClick = { track ->
+                SelectPlaylistBottomSheet.newInstance(track).show(
+                    parentFragmentManager,
+                    "select_playlist_dialog"
+                )
+            }
+        )
+
+        binding.rvProfileTracks.apply {
+            layoutManager = LinearLayoutManager(requireContext())
+            adapter = trackAdapter
+            isNestedScrollingEnabled = false
+        }
+    }
+
+    private fun setupListeners() {
+        binding.tvBannerVersionCode.text = "v${BuildConfig.VERSION_NAME} (Build ${BuildConfig.VERSION_CODE}) • Periksa GitHub Release"
+
+        binding.btnOpenSettings.setOnClickListener {
+            SettingsBottomSheetDialogFragment.newInstance().show(
+                parentFragmentManager,
+                "settings_dialog"
+            )
+        }
+
+        binding.cardProfileUpdateBanner.setOnClickListener {
+            UpdateBottomSheetDialogFragment.newInstance().show(
+                parentFragmentManager,
+                "update_dialog"
+            )
+        }
+
+        binding.btnTabFavorites.setOnClickListener {
+            viewModel.selectTab(ProfileTab.FAVORITES)
+        }
+
+        binding.btnTabHistory.setOnClickListener {
+            viewModel.selectTab(ProfileTab.HISTORY)
+        }
+    }
+
+    private fun observeViewModel() {
+        viewLifecycleOwner.lifecycleScope.launch {
+            viewLifecycleOwner.repeatOnLifecycle(Lifecycle.State.STARTED) {
+                // Combine stats and active tab tracks
+                launch {
+                    viewModel.favorites.collect { favs ->
+                        binding.tvStatFavorites.text = favs.size.toString()
+                    }
+                }
+
+                launch {
+                    viewModel.playlists.collect { playlists ->
+                        binding.tvStatPlaylists.text = playlists.size.toString()
+                    }
+                }
+
+                launch {
+                    viewModel.history.collect { history ->
+                        binding.tvStatHistory.text = history.size.toString()
+                    }
+                }
+
+                launch {
+                    combine(
+                        viewModel.selectedTab,
+                        viewModel.favorites,
+                        viewModel.history
+                    ) { tab, favs, history ->
+                        Triple(tab, favs, history)
+                    }.collect { (tab, favs, history) ->
+                        updateTabUi(tab, favs, history)
+                    }
+                }
+            }
+        }
+    }
+
+    private fun updateTabUi(tab: ProfileTab, favs: List<Track>, history: List<Track>) {
+        val colorPrimary = ContextCompat.getColor(requireContext(), R.color.brand_primary)
+        val colorSurface = ContextCompat.getColor(requireContext(), R.color.bg_surface_elevated)
+        val colorTextActive = ContextCompat.getColor(requireContext(), R.color.black)
+        val colorTextInactive = ContextCompat.getColor(requireContext(), R.color.chip_text_inactive)
+
+        when (tab) {
+            ProfileTab.FAVORITES -> {
+                binding.btnTabFavorites.backgroundTintList = ColorStateList.valueOf(colorPrimary)
+                binding.btnTabFavorites.setTextColor(colorTextActive)
+
+                binding.btnTabHistory.backgroundTintList = ColorStateList.valueOf(colorSurface)
+                binding.btnTabHistory.setTextColor(colorTextInactive)
+
+                displayedTracks = favs
+                trackAdapter.submitList(favs)
+
+                if (favs.isEmpty()) {
+                    binding.layoutEmptyProfileTracks.visibility = View.VISIBLE
+                    binding.rvProfileTracks.visibility = View.GONE
+                    binding.tvEmptyProfileTitle.text = "Belum Ada Lagu Favorit"
+                    binding.tvEmptyProfileDesc.text = "Ketuk ikon hati pada lagu apa pun untuk menyimpannya di sini."
+                } else {
+                    binding.layoutEmptyProfileTracks.visibility = View.GONE
+                    binding.rvProfileTracks.visibility = View.VISIBLE
+                }
+            }
+
+            ProfileTab.HISTORY -> {
+                binding.btnTabHistory.backgroundTintList = ColorStateList.valueOf(colorPrimary)
+                binding.btnTabHistory.setTextColor(colorTextActive)
+
+                binding.btnTabFavorites.backgroundTintList = ColorStateList.valueOf(colorSurface)
+                binding.btnTabFavorites.setTextColor(colorTextInactive)
+
+                displayedTracks = history
+                trackAdapter.submitList(history)
+
+                if (history.isEmpty()) {
+                    binding.layoutEmptyProfileTracks.visibility = View.VISIBLE
+                    binding.rvProfileTracks.visibility = View.GONE
+                    binding.tvEmptyProfileTitle.text = "Riwayat Putar Kosong"
+                    binding.tvEmptyProfileDesc.text = "Lagu yang kamu dengarkan akan otomatis tercatat di sini."
+                } else {
+                    binding.layoutEmptyProfileTracks.visibility = View.GONE
+                    binding.rvProfileTracks.visibility = View.VISIBLE
+                }
+            }
+        }
+    }
+
+    override fun onDestroyView() {
+        super.onDestroyView()
+        _binding = null
+    }
+
+    companion object {
+        fun newInstance(): ProfileFragment = ProfileFragment()
+    }
+}

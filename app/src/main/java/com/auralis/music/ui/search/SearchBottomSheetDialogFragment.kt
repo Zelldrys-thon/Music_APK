@@ -1,0 +1,155 @@
+package com.auralis.music.ui.search
+
+import android.os.Bundle
+import android.view.LayoutInflater
+import android.view.View
+import android.view.ViewGroup
+import android.widget.Toast
+import androidx.core.widget.doAfterTextChanged
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.lifecycleScope
+import androidx.lifecycle.repeatOnLifecycle
+import androidx.recyclerview.widget.LinearLayoutManager
+import com.auralis.music.AuralisApplication
+import com.auralis.music.core.model.Track
+import com.auralis.music.core.result.Resource
+import com.auralis.music.databinding.DialogSearchTracksBinding
+import com.auralis.music.ui.adapter.TrackRowAdapter
+import com.auralis.music.ui.playlist.SelectPlaylistBottomSheet
+import com.google.android.material.bottomsheet.BottomSheetDialogFragment
+import kotlinx.coroutines.FlowPreview
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.debounce
+import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.launch
+
+@OptIn(FlowPreview::class)
+class SearchBottomSheetDialogFragment : BottomSheetDialogFragment() {
+
+    private var _binding: DialogSearchTracksBinding? = null
+    private val binding get() = _binding!!
+
+    private val container by lazy {
+        (requireActivity().application as AuralisApplication).container
+    }
+
+    private val searchQueryFlow = MutableStateFlow("")
+    private lateinit var searchAdapter: TrackRowAdapter
+    private var searchResults: List<Track> = emptyList()
+
+    override fun onCreateView(
+        inflater: LayoutInflater,
+        container: ViewGroup?,
+        savedInstanceState: Bundle?
+    ): View {
+        _binding = DialogSearchTracksBinding.inflate(inflater, container, false)
+        return binding.root
+    }
+
+    override fun onViewCreated(view: View, savedInstanceState: Bundle?) {
+        super.onViewCreated(view, savedInstanceState)
+
+        setupRecyclerView()
+        setupListeners()
+        observeSearch()
+    }
+
+    private fun setupRecyclerView() {
+        searchAdapter = TrackRowAdapter(
+            onTrackClick = { track ->
+                container.globalMusicPlayer.playTrack(track, searchResults)
+                Toast.makeText(requireContext(), "Memutar: ${track.title}", Toast.LENGTH_SHORT).show()
+                dismiss()
+            },
+            onFavoriteToggle = { track ->
+                viewLifecycleOwner.lifecycleScope.launch {
+                    val isFav = container.playlistRepository.toggleFavorite(track)
+                    val msg = if (isFav) "Ditambahkan ke Favorit" else "Dihapus dari Favorit"
+                    Toast.makeText(requireContext(), msg, Toast.LENGTH_SHORT).show()
+                }
+            },
+            onMoreOptionsClick = { track ->
+                SelectPlaylistBottomSheet.newInstance(track).show(
+                    parentFragmentManager,
+                    "search_add_to_playlist"
+                )
+            }
+        )
+
+        binding.rvSearchResults.apply {
+            layoutManager = LinearLayoutManager(requireContext())
+            adapter = searchAdapter
+        }
+    }
+
+    private fun setupListeners() {
+        binding.btnCloseSearch.setOnClickListener {
+            dismiss()
+        }
+
+        binding.etSearchQuery.doAfterTextChanged { text ->
+            searchQueryFlow.value = text?.toString()?.trim() ?: ""
+        }
+    }
+
+    private fun observeSearch() {
+        viewLifecycleOwner.lifecycleScope.launch {
+            viewLifecycleOwner.repeatOnLifecycle(Lifecycle.State.STARTED) {
+                searchQueryFlow
+                    .debounce(400)
+                    .distinctUntilChanged()
+                    .collect { query ->
+                        if (query.length < 2) {
+                            binding.pbSearchLoading.visibility = View.INVISIBLE
+                            binding.rvSearchResults.visibility = View.GONE
+                            binding.tvSearchEmpty.visibility = View.VISIBLE
+                            binding.tvSearchEmpty.text = "Ketik minimal 2 karakter untuk mencari di katalog Jamendo."
+                        } else {
+                            performSearch(query)
+                        }
+                    }
+            }
+        }
+    }
+
+    private fun performSearch(query: String) {
+        viewLifecycleOwner.lifecycleScope.launch {
+            binding.pbSearchLoading.visibility = View.VISIBLE
+            container.musicRepository.searchTracks(query).collect { resource ->
+                when (resource) {
+                    is Resource.Loading -> {
+                        binding.pbSearchLoading.visibility = View.VISIBLE
+                    }
+                    is Resource.Success -> {
+                        binding.pbSearchLoading.visibility = View.INVISIBLE
+                        searchResults = resource.data
+                        if (searchResults.isEmpty()) {
+                            binding.rvSearchResults.visibility = View.GONE
+                            binding.tvSearchEmpty.visibility = View.VISIBLE
+                            binding.tvSearchEmpty.text = "Tidak ada lagu ditemukan untuk \"$query\"."
+                        } else {
+                            binding.tvSearchEmpty.visibility = View.GONE
+                            binding.rvSearchResults.visibility = View.VISIBLE
+                            searchAdapter.submitList(searchResults)
+                        }
+                    }
+                    is Resource.Error -> {
+                        binding.pbSearchLoading.visibility = View.INVISIBLE
+                        binding.rvSearchResults.visibility = View.GONE
+                        binding.tvSearchEmpty.visibility = View.VISIBLE
+                        binding.tvSearchEmpty.text = "Gagal memuat hasil: ${resource.message}"
+                    }
+                }
+            }
+        }
+    }
+
+    override fun onDestroyView() {
+        super.onDestroyView()
+        _binding = null
+    }
+
+    companion object {
+        fun newInstance(): SearchBottomSheetDialogFragment = SearchBottomSheetDialogFragment()
+    }
+}

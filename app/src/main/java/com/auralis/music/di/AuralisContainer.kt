@@ -1,0 +1,133 @@
+package com.auralis.music.di
+
+import android.content.Context
+import com.auralis.music.BuildConfig
+import com.auralis.music.data.repository.HistoryRepository
+import com.auralis.music.data.repository.HistoryRepositoryImpl
+import com.auralis.music.data.repository.MusicRepository
+import com.auralis.music.data.repository.MusicRepositoryImpl
+import com.auralis.music.data.repository.PlaylistRepository
+import com.auralis.music.data.repository.PlaylistRepositoryImpl
+import com.auralis.music.data.source.local.db.AuralisDatabase
+import com.auralis.music.data.source.remote.api.JamendoApiService
+import com.auralis.music.data.source.remote.api.MetadataApiService
+import com.auralis.music.player.GlobalMusicPlayer
+import com.auralis.music.player.GlobalMusicPlayerImpl
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.launch
+import kotlinx.serialization.json.Json
+import okhttp3.Cache
+import okhttp3.MediaType.Companion.toMediaType
+import okhttp3.OkHttpClient
+import okhttp3.logging.HttpLoggingInterceptor
+import retrofit2.Retrofit
+import retrofit2.converter.kotlinx.serialization.asConverterFactory
+import java.io.File
+import java.util.concurrent.TimeUnit
+
+/**
+ * Service Locator & Dependency Container.
+ * Configures Jamendo API, iTunes Metadata API, Room Database, and Global Player.
+ */
+class AuralisContainer(private val context: Context) {
+
+    private val applicationScope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
+
+    // Local Database
+    val database: AuralisDatabase by lazy {
+        AuralisDatabase.getInstance(context)
+    }
+
+    // JSON Parser
+    private val json: Json = Json {
+        ignoreUnknownKeys = true
+        coerceInputValues = true
+        isLenient = true
+    }
+
+    // HTTP Cache & OkHttpClient (20MB disk cache for metadata & track lists)
+    private val okHttpClient: OkHttpClient by lazy {
+        val cacheDir = File(context.cacheDir, "auralis_network_cache")
+        val cache = Cache(cacheDir, 20L * 1024L * 1024L)
+
+        val loggingInterceptor = HttpLoggingInterceptor().apply {
+            level = if (BuildConfig.DEBUG) HttpLoggingInterceptor.Level.HEADERS else HttpLoggingInterceptor.Level.NONE
+        }
+
+        OkHttpClient.Builder()
+            .cache(cache)
+            .addInterceptor(loggingInterceptor)
+            .connectTimeout(15, TimeUnit.SECONDS)
+            .readTimeout(20, TimeUnit.SECONDS)
+            .build()
+    }
+
+    // Jamendo REST API Service
+    val jamendoApiService: JamendoApiService by lazy {
+        val contentType = "application/json".toMediaType()
+        Retrofit.Builder()
+            .baseUrl(BuildConfig.JAMENDO_BASE_URL)
+            .client(okHttpClient)
+            .addConverterFactory(json.asConverterFactory(contentType))
+            .build()
+            .create(JamendoApiService::class.java)
+    }
+
+    // Secondary Metadata API Service (iTunes Search)
+    val metadataApiService: MetadataApiService by lazy {
+        val contentType = "application/json".toMediaType()
+        Retrofit.Builder()
+            .baseUrl(BuildConfig.ITUNES_BASE_URL)
+            .client(okHttpClient)
+            .addConverterFactory(json.asConverterFactory(contentType))
+            .build()
+            .create(MetadataApiService::class.java)
+    }
+
+    // GitHub API Service for Auto Update
+    val gitHubApiService: com.auralis.music.data.source.remote.api.GitHubApiService by lazy {
+        val contentType = "application/json".toMediaType()
+        Retrofit.Builder()
+            .baseUrl("https://api.github.com/")
+            .client(okHttpClient)
+            .addConverterFactory(json.asConverterFactory(contentType))
+            .build()
+            .create(com.auralis.music.data.source.remote.api.GitHubApiService::class.java)
+    }
+
+    val updateManager: com.auralis.music.core.update.UpdateManager by lazy {
+        com.auralis.music.core.update.UpdateManager(context, gitHubApiService, okHttpClient)
+    }
+
+    // Repositories
+    val historyRepository: HistoryRepository by lazy {
+        HistoryRepositoryImpl(database.historyDao())
+    }
+
+    val playlistRepository: PlaylistRepository by lazy {
+        PlaylistRepositoryImpl(database.playlistDao(), database.favoriteDao())
+    }
+
+    val musicRepository: MusicRepository by lazy {
+        MusicRepositoryImpl(
+            apiService = jamendoApiService,
+            metadataService = metadataApiService,
+            favoriteDao = database.favoriteDao(),
+            useDummyData = BuildConfig.USE_DUMMY_DATA
+        )
+    }
+
+    // Global Music Player
+    val globalMusicPlayer: GlobalMusicPlayer by lazy {
+        GlobalMusicPlayerImpl(
+            context = context,
+            onTrackStarted = { track ->
+                applicationScope.launch {
+                    historyRepository.recordPlayback(track)
+                }
+            }
+        )
+    }
+}

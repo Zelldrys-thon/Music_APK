@@ -1,0 +1,13 @@
+<resources>
+    <string name="app_name">Auralis</string>
+    <string name="nav_home">Beranda</string>
+    <string name="nav_playlist">Playlist</string>
+    <string name="nav_search">Cari</string>
+    <string name="nav_profile">Profil</string>
+    <string name="trending_section_title">Trending Sekarang</string>
+    <string name="discovery_section_title">Temukan Musik Baru</string>
+    <string name="recommended_section_title">Rekomendasi Untukmu</string>
+    <string name="now_playing">Sedang Memutar</string>
+    <string name="create_playlist">Buat Playlist Baru</string>
+    <string name="no_track_selected">Belum ada lagu dipilih</string>
+</resources>
