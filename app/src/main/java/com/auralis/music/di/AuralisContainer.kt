@@ -101,6 +101,15 @@ class AuralisContainer(private val context: Context) {
         com.auralis.music.core.update.UpdateManager(context, gitHubApiService, okHttpClient)
     }
 
+    // YouTube Music Native Client & Playback Provider
+    val youTubeMusicClient: com.auralis.music.data.source.remote.ytm.YouTubeMusicClient by lazy {
+        com.auralis.music.data.source.remote.ytm.YouTubeMusicClient(okHttpClient)
+    }
+
+    val playbackProvider: com.auralis.music.player.PlaybackProvider by lazy {
+        com.auralis.music.player.DefaultPlaybackProvider()
+    }
+
     // Repositories
     val historyRepository: HistoryRepository by lazy {
         HistoryRepositoryImpl(database.historyDao())
@@ -111,11 +120,9 @@ class AuralisContainer(private val context: Context) {
     }
 
     val musicRepository: MusicRepository by lazy {
-        MusicRepositoryImpl(
-            apiService = jamendoApiService,
-            metadataService = metadataApiService,
-            favoriteDao = database.favoriteDao(),
-            useDummyData = BuildConfig.USE_DUMMY_DATA
+        com.auralis.music.data.repository.YouTubeMusicRepositoryImpl(
+            youTubeMusicClient = youTubeMusicClient,
+            favoriteDao = database.favoriteDao()
         )
     }
 
@@ -123,6 +130,7 @@ class AuralisContainer(private val context: Context) {
     val globalMusicPlayer: GlobalMusicPlayer by lazy {
         GlobalMusicPlayerImpl(
             context = context,
+            playbackProvider = playbackProvider,
             onTrackStarted = { track ->
                 applicationScope.launch {
                     historyRepository.recordPlayback(track)

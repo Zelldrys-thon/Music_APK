@@ -105,7 +105,7 @@ class SearchBottomSheetDialogFragment : BottomSheetDialogFragment() {
                             binding.pbSearchLoading.visibility = View.INVISIBLE
                             binding.rvSearchResults.visibility = View.GONE
                             binding.tvSearchEmpty.visibility = View.VISIBLE
-                            binding.tvSearchEmpty.text = "Ketik minimal 2 karakter untuk mencari di katalog Jamendo."
+                            binding.tvSearchEmpty.text = "Ketik minimal 2 karakter untuk mencari lagu di YouTube Music."
                         } else {
                             performSearch(query)
                         }

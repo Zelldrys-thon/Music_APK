@@ -21,6 +21,7 @@ import kotlinx.coroutines.launch
 
 class GlobalMusicPlayerImpl(
     context: Context,
+    private val playbackProvider: PlaybackProvider = DefaultPlaybackProvider(),
     private val onTrackStarted: ((Track) -> Unit)? = null
 ) : GlobalMusicPlayer {
 
@@ -117,23 +118,46 @@ class GlobalMusicPlayerImpl(
         val state = _playerState.value
         val track = state.currentTrack ?: return
 
-        if (track.audioUrl.isBlank()) {
-            _playerState.update {
-                it.copy(errorMessage = "Tautan audio tidak tersedia untuk lagu ini.")
-            }
-            return
-        }
-
-        try {
-            val mediaItem = MediaItem.fromUri(track.audioUrl)
-            exoPlayer.setMediaItem(mediaItem)
-            exoPlayer.prepare()
-            exoPlayer.play()
-
-            onTrackStarted?.invoke(track)
-        } catch (e: Exception) {
-            _playerState.update {
-                it.copy(errorMessage = "Gagal memuat URL audio: ${e.message}")
+        applicationScope.launch {
+            _playerState.update { it.copy(isBuffering = true, errorMessage = null) }
+            val streamResult = playbackProvider.resolveStream(track)
+            when (streamResult) {
+                is PlaybackStreamResult.Available -> {
+                    try {
+                        val mediaItem = MediaItem.fromUri(streamResult.streamUrl)
+                        exoPlayer.setMediaItem(mediaItem)
+                        exoPlayer.prepare()
+                        exoPlayer.play()
+                        _playerState.update { it.copy(isBuffering = false) }
+                        onTrackStarted?.invoke(track)
+                    } catch (e: Exception) {
+                        _playerState.update {
+                            it.copy(
+                                isBuffering = false,
+                                isPlaying = false,
+                                errorMessage = "Gagal memutar audio: ${e.localizedMessage ?: "Format tidak didukung"}"
+                            )
+                        }
+                    }
+                }
+                is PlaybackStreamResult.Restricted -> {
+                    _playerState.update {
+                        it.copy(
+                            isBuffering = false,
+                            isPlaying = false,
+                            errorMessage = streamResult.reason
+                        )
+                    }
+                }
+                is PlaybackStreamResult.Error -> {
+                    _playerState.update {
+                        it.copy(
+                            isBuffering = false,
+                            isPlaying = false,
+                            errorMessage = streamResult.message
+                        )
+                    }
+                }
             }
         }
     }

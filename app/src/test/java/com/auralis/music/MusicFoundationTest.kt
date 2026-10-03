@@ -153,4 +153,31 @@ class MusicFoundationTest {
         assertEquals(null, formatHeader(""))
         assertEquals(null, formatHeader("   "))
     }
+
+    @Test
+    fun testPlaybackProviderResolution() = kotlinx.coroutines.runBlocking {
+        val provider = com.auralis.music.player.DefaultPlaybackProvider()
+
+        // 1. Direct stream
+        val directTrack = Track(
+            id = "direct_1",
+            title = "Direct Audio Song",
+            artistName = "Artist",
+            audioUrl = "https://example.com/audio.mp3"
+        )
+        val directResult = provider.resolveStream(directTrack)
+        assertTrue(directResult is com.auralis.music.player.PlaybackStreamResult.Available)
+
+        // 2. YouTube Catalog Track without direct open stream
+        val ytmTrack = Track(
+            id = "hc-8aB0Dkkw",
+            title = "Untungnya, Hidup Harus Tetap Berjalan",
+            artistName = "Bernadya",
+            audioUrl = ""
+        )
+        val ytmResult = provider.resolveStream(ytmTrack)
+        assertTrue(ytmResult is com.auralis.music.player.PlaybackStreamResult.Restricted)
+        val restricted = ytmResult as com.auralis.music.player.PlaybackStreamResult.Restricted
+        assertTrue(restricted.reason.contains("hak cipta YouTube Music", ignoreCase = true))
+    }
 }

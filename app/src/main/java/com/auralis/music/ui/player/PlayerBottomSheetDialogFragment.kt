@@ -201,6 +201,14 @@ class PlayerBottomSheetDialogFragment : BottomSheetDialogFragment() {
 
                         // Check favorite state for this track
                         checkFavoriteStatus(track.id)
+
+                        // If error / restriction message is present, inform user
+                        state.errorMessage?.let { errorMsg ->
+                            if (lastShownErrorMessage != errorMsg) {
+                                lastShownErrorMessage = errorMsg
+                                Toast.makeText(requireContext(), errorMsg, Toast.LENGTH_LONG).show()
+                            }
+                        }
                     } else {
                         dismiss()
                     }
@@ -209,6 +217,7 @@ class PlayerBottomSheetDialogFragment : BottomSheetDialogFragment() {
         }
     }
 
+    private var lastShownErrorMessage: String? = null
     private var favoriteJob: kotlinx.coroutines.Job? = null
     private var currentObservingTrackId: String? = null
 

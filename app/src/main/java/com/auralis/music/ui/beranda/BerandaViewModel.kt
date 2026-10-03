@@ -21,13 +21,13 @@ class BerandaViewModel(
 
     val categories = listOf(
         "Semua",
-        "Trending",
-        "Lo-Fi Chill",
-        "Electronic",
-        "Synthwave",
-        "Acoustic Pop",
+        "Pop Indonesia",
+        "Acoustic",
         "Rock",
-        "Neoclassical"
+        "Dangdut",
+        "R&B",
+        "Jazz",
+        "Lo-Fi"
     )
 
     private val _trendingTracks = MutableStateFlow<Resource<List<Track>>>(Resource.Loading)
