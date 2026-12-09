@@ -65,7 +65,7 @@ class ProfileFragment : Fragment() {
             onTrackClick = { clickedTrack ->
                 val index = displayedTracks.indexOfFirst { it.id == clickedTrack.id }.coerceAtLeast(0)
                 container.globalMusicPlayer.playQueue(displayedTracks, index)
-                Toast.makeText(requireContext(), "Memutar: ${clickedTrack.title}", Toast.LENGTH_SHORT).show()
+                (activity as? com.auralis.music.ui.MainActivity)?.openNowPlayingPlayer()
             },
             onFavoriteToggle = { track ->
                 viewModel.toggleFavorite(track)
@@ -95,6 +95,12 @@ class ProfileFragment : Fragment() {
             )
         }
 
+        binding.cardProfileVipBanner.setOnClickListener {
+            (activity as? com.auralis.music.ui.MainActivity)?.openVipUpgrade()
+        }
+
+        renderAppThemeChips()
+
         binding.cardProfileUpdateBanner.setOnClickListener {
             UpdateBottomSheetDialogFragment.newInstance().show(
                 parentFragmentManager,
@@ -114,6 +120,17 @@ class ProfileFragment : Fragment() {
     private fun observeViewModel() {
         viewLifecycleOwner.lifecycleScope.launch {
             viewLifecycleOwner.repeatOnLifecycle(Lifecycle.State.STARTED) {
+                launch {
+                    container.vipManager.vipStatus.collect { status ->
+                        val isVip = container.vipManager.isVipActiveNow()
+                        binding.tvProfileVipTitle.text = if (isVip) {
+                            if (status.isLifetime) "Zellora VIP Selamanya" else "Zellora VIP Aktif"
+                        } else {
+                            "Upgrade ke Zellora VIP"
+                        }
+                        binding.tvProfileVipCta.text = if (isVip) "Kelola" else "Upgrade"
+                    }
+                }
                 // Combine stats and active tab tracks
                 launch {
                     viewModel.favorites.collect { favs ->
@@ -150,8 +167,8 @@ class ProfileFragment : Fragment() {
 
     private fun updateTabUi(tab: ProfileTab, favs: List<Track>, history: List<Track>) {
         val colorPrimary = ContextCompat.getColor(requireContext(), R.color.brand_primary)
-        val colorSurface = ContextCompat.getColor(requireContext(), R.color.bg_surface_elevated)
-        val colorTextActive = ContextCompat.getColor(requireContext(), R.color.black)
+        val colorSurface = ContextCompat.getColor(requireContext(), R.color.glass_surface)
+        val colorTextActive = ContextCompat.getColor(requireContext(), R.color.white)
         val colorTextInactive = ContextCompat.getColor(requireContext(), R.color.chip_text_inactive)
 
         when (tab) {
@@ -196,6 +213,44 @@ class ProfileFragment : Fragment() {
                     binding.rvProfileTracks.visibility = View.VISIBLE
                 }
             }
+        }
+    }
+
+    private fun renderAppThemeChips() {
+        val row = binding.layoutAppThemeChips
+        row.removeAllViews()
+        val themeManager = container.appThemeManager
+        val activeId = themeManager.selectedThemeId.value
+        val d = resources.displayMetrics.density
+
+        themeManager.themes.forEach { theme ->
+            val chip = android.widget.TextView(requireContext()).apply {
+                text = if (theme.isVipOnly) "${theme.name} • VIP" else theme.name
+                textSize = 12f
+                setTextColor(android.graphics.Color.WHITE)
+                setPadding((12 * d).toInt(), (7 * d).toInt(), (12 * d).toInt(), (7 * d).toInt())
+                setBackgroundResource(
+                    if (theme.id == activeId) R.drawable.bg_chip_selected else R.drawable.bg_chip_unselected
+                )
+                layoutParams = android.widget.LinearLayout.LayoutParams(
+                    ViewGroup.LayoutParams.WRAP_CONTENT,
+                    ViewGroup.LayoutParams.WRAP_CONTENT
+                ).apply { marginEnd = (8 * d).toInt() }
+                setOnClickListener {
+                    if (theme.isVipOnly && !container.vipManager.isVipActiveNow()) {
+                        Toast.makeText(
+                            requireContext(),
+                            "Tema warna aplikasi khusus pengguna Zellora VIP",
+                            Toast.LENGTH_SHORT
+                        ).show()
+                        (activity as? com.auralis.music.ui.MainActivity)?.openVipUpgrade()
+                    } else {
+                        themeManager.selectTheme(theme.id)
+                        renderAppThemeChips()
+                    }
+                }
+            }
+            row.addView(chip)
         }
     }
 

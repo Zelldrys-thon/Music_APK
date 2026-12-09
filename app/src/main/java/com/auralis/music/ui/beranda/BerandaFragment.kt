@@ -1,5 +1,6 @@
 package com.auralis.music.ui.beranda
 
+import android.animation.ObjectAnimator
 import android.os.Bundle
 import android.view.LayoutInflater
 import android.view.View
@@ -10,18 +11,20 @@ import androidx.fragment.app.viewModels
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.lifecycleScope
 import androidx.lifecycle.repeatOnLifecycle
-import androidx.recyclerview.widget.LinearLayoutManager
 import coil.load
 import com.auralis.music.AuralisApplication
 import com.auralis.music.R
 import com.auralis.music.core.model.Track
 import com.auralis.music.core.result.Resource
 import com.auralis.music.databinding.FragmentBerandaBinding
+import com.auralis.music.ui.MainActivity
 import com.auralis.music.ui.adapter.CategoryChipAdapter
+import com.auralis.music.ui.adapter.RecentTrackAdapter
 import com.auralis.music.ui.adapter.TrackRowAdapter
-import com.auralis.music.ui.adapter.TrendingTrackAdapter
+import com.auralis.music.ui.common.UiAnimations
 import com.auralis.music.ui.playlist.SelectPlaylistBottomSheet
 import kotlinx.coroutines.launch
+import java.util.Calendar
 
 class BerandaFragment : Fragment() {
 
@@ -33,16 +36,20 @@ class BerandaFragment : Fragment() {
         BerandaViewModel.Factory(
             container.musicRepository,
             container.playlistRepository,
-            container.globalMusicPlayer
+            container.historyRepository,
+            container.globalMusicPlayer,
+            container.cachedBerandaTracks
         )
     }
 
     private lateinit var categoryAdapter: CategoryChipAdapter
-    private lateinit var trendingAdapter: TrendingTrackAdapter
+    private lateinit var recentAdapter: RecentTrackAdapter
     private lateinit var recommendationAdapter: TrackRowAdapter
 
-    private var currentTrendingList: List<Track> = emptyList()
+    private var currentRecentList: List<Track> = emptyList()
     private var currentRecommendationList: List<Track> = emptyList()
+
+    private var recPulse: ObjectAnimator? = null
 
     override fun onCreateView(
         inflater: LayoutInflater,
@@ -56,38 +63,51 @@ class BerandaFragment : Fragment() {
     override fun onViewCreated(view: View, savedInstanceState: Bundle?) {
         super.onViewCreated(view, savedInstanceState)
 
+        updateGreeting()
         setupCategoryPills()
-        setupTrendingRecyclerView()
+        setupRecentRecyclerView()
         setupRecommendationRecyclerView()
         setupListeners()
         observeViewModel()
+
+        UiAnimations.fadeSlideIn(binding.cardHeroFeatured, delayMs = 40L)
+    }
+
+    private fun updateGreeting() {
+        val hour = Calendar.getInstance().get(Calendar.HOUR_OF_DAY)
+        binding.tvGreeting.text = when (hour) {
+            in 4..10 -> "Selamat Pagi"
+            in 11..14 -> "Selamat Siang"
+            in 15..17 -> "Selamat Sore"
+            else -> "Selamat Malam"
+        }
     }
 
     private fun setupCategoryPills() {
         categoryAdapter = CategoryChipAdapter(viewModel.categories) { selectedCategory ->
             viewModel.selectCategory(selectedCategory)
+            binding.tvSectionTitleDiscovery.text = if (selectedCategory == "Semua") {
+                "Rekomendasi Untukmu"
+            } else {
+                "Rekomendasi $selectedCategory"
+            }
         }
         binding.rvCategories.adapter = categoryAdapter
     }
 
-    private fun setupTrendingRecyclerView() {
-        trendingAdapter = TrendingTrackAdapter(
-            onTrackClick = { track ->
-                viewModel.playTrack(track, currentTrendingList)
-                Toast.makeText(requireContext(), "Memutar: ${track.title}", Toast.LENGTH_SHORT).show()
-            },
-            onPlayClick = { track ->
-                viewModel.playTrack(track, currentTrendingList)
-            }
-        )
-        binding.rvTrending.adapter = trendingAdapter
+    private fun setupRecentRecyclerView() {
+        recentAdapter = RecentTrackAdapter { track ->
+            viewModel.playTrack(track, currentRecentList)
+            (activity as? MainActivity)?.openNowPlayingPlayer()
+        }
+        binding.rvRecentlyPlayed.adapter = recentAdapter
     }
 
     private fun setupRecommendationRecyclerView() {
         recommendationAdapter = TrackRowAdapter(
             onTrackClick = { track ->
                 viewModel.playTrack(track, currentRecommendationList)
-                Toast.makeText(requireContext(), "Memutar: ${track.title}", Toast.LENGTH_SHORT).show()
+                (activity as? MainActivity)?.openNowPlayingPlayer()
             },
             onFavoriteToggle = { track ->
                 viewModel.toggleFavorite(track)
@@ -99,68 +119,101 @@ class BerandaFragment : Fragment() {
                     parentFragmentManager,
                     "add_to_playlist_dialog"
                 )
+            },
+            onArtistClick = { track ->
+                if (track.artistName.isNotBlank()) {
+                    (activity as? MainActivity)?.openSearchWithQuery(track.artistName)
+                }
             }
         )
         binding.rvRecommendations.adapter = recommendationAdapter
     }
 
     private fun setupListeners() {
-        binding.tvSeeAllTrending.setOnClickListener {
-            if (currentTrendingList.isNotEmpty()) {
-                viewModel.globalMusicPlayer.playQueue(currentTrendingList, 0)
-                Toast.makeText(requireContext(), "Memutar seluruh trending", Toast.LENGTH_SHORT).show()
+        UiAnimations.applyPressFeedback(binding.btnHeroPlay, 0.92f)
+        UiAnimations.applyPressFeedback(binding.ivHeaderSearch, 0.92f)
+
+        binding.tvPlayRecent.setOnClickListener {
+            if (currentRecentList.isNotEmpty()) {
+                viewModel.globalMusicPlayer.playQueue(currentRecentList, 0)
+                (activity as? MainActivity)?.openNowPlayingPlayer()
             }
         }
 
         binding.btnHeroPlay.setOnClickListener {
             viewModel.heroTrack.value?.let { track ->
-                viewModel.playTrack(track, currentTrendingList)
-                Toast.makeText(requireContext(), "Memutar: ${track.title}", Toast.LENGTH_SHORT).show()
+                val queue = currentRecommendationList.ifEmpty { listOf(track) }
+                viewModel.playTrack(track, queue)
+                (activity as? MainActivity)?.openNowPlayingPlayer()
             }
         }
 
         binding.ivHeaderSearch.setOnClickListener {
-            com.auralis.music.ui.search.SearchBottomSheetDialogFragment.newInstance().show(
-                parentFragmentManager,
-                "search_dialog"
-            )
+            (activity as? MainActivity)?.openSearchWithQuery("")
+        }
+
+        binding.btnOpenPosterLive.setOnClickListener {
+            (activity as? MainActivity)?.openPosterLive()
         }
     }
 
     private fun observeViewModel() {
         viewLifecycleOwner.lifecycleScope.launch {
             viewLifecycleOwner.repeatOnLifecycle(Lifecycle.State.STARTED) {
-                // Hero Track
                 launch {
                     viewModel.heroTrack.collect { track ->
                         if (track != null) {
-                            binding.tvHeroTitle.text = track.title
+                            binding.tvHeroTitle.text = track.displayTitle
                             binding.tvHeroArtist.text = "${track.artistName} • ${track.genre}"
+                            binding.tvHeroArtist.setOnClickListener {
+                                if (track.artistName.isNotBlank()) {
+                                    (activity as? MainActivity)?.openSearchWithQuery(track.artistName)
+                                }
+                            }
                             binding.ivHeroBackground.load(track.coverImageUrl) {
                                 crossfade(true)
                                 placeholder(R.drawable.bg_hero_gradient)
                                 error(R.drawable.bg_hero_gradient)
                             }
+                            UiAnimations.animateArtworkChange(binding.ivHeroBackground)
                         }
                     }
                 }
 
-                // Trending Tracks
                 launch {
-                    viewModel.trendingTracks.collect { resource ->
-                        if (resource is Resource.Success) {
-                            currentTrendingList = resource.data
-                            trendingAdapter.submitList(resource.data)
+                    viewModel.recentHistory.collect { history ->
+                        currentRecentList = history
+                        if (history.isEmpty()) {
+                            binding.sectionRecentlyPlayed.visibility = View.GONE
+                        } else {
+                            binding.sectionRecentlyPlayed.visibility = View.VISIBLE
+                            recentAdapter.submitList(history)
                         }
                     }
                 }
 
-                // Recommendation Tracks
                 launch {
                     viewModel.recommendationTracks.collect { resource ->
-                        if (resource is Resource.Success) {
-                            currentRecommendationList = resource.data
-                            recommendationAdapter.submitList(resource.data)
+                        when (resource) {
+                            is Resource.Loading -> {
+                                binding.skeletonRecommendations.visibility = View.VISIBLE
+                                binding.rvRecommendations.visibility = View.GONE
+                                recPulse?.cancel()
+                                recPulse = UiAnimations.startSkeletonPulse(binding.skeletonRecommendations)
+                            }
+                            is Resource.Success -> {
+                                recPulse?.cancel()
+                                binding.skeletonRecommendations.visibility = View.GONE
+                                binding.rvRecommendations.visibility = View.VISIBLE
+                                currentRecommendationList = resource.data
+                                recommendationAdapter.submitList(resource.data)
+                                viewModel.globalMusicPlayer.prefetchTracks(resource.data.take(4))
+                            }
+                            is Resource.Error -> {
+                                recPulse?.cancel()
+                                binding.skeletonRecommendations.visibility = View.GONE
+                                binding.rvRecommendations.visibility = View.VISIBLE
+                            }
                         }
                     }
                 }
@@ -170,6 +223,7 @@ class BerandaFragment : Fragment() {
 
     override fun onDestroyView() {
         super.onDestroyView()
+        recPulse?.cancel()
         _binding = null
     }
 

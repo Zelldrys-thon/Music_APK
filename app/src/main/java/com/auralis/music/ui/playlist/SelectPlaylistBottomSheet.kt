@@ -13,10 +13,10 @@ import com.auralis.music.AuralisApplication
 import com.auralis.music.core.model.Track
 import com.auralis.music.databinding.DialogSelectPlaylistBinding
 import com.auralis.music.ui.adapter.SelectPlaylistAdapter
-import com.google.android.material.bottomsheet.BottomSheetDialogFragment
+import com.auralis.music.ui.common.ZelloraBottomSheetDialogFragment
 import kotlinx.coroutines.launch
 
-class SelectPlaylistBottomSheet : BottomSheetDialogFragment() {
+class SelectPlaylistBottomSheet : ZelloraBottomSheetDialogFragment() {
 
     private var _binding: DialogSelectPlaylistBinding? = null
     private val binding get() = _binding!!
@@ -45,11 +45,15 @@ class SelectPlaylistBottomSheet : BottomSheetDialogFragment() {
         val audioUrl = arguments?.getString(ARG_TRACK_AUDIO) ?: ""
         val coverUrl = arguments?.getString(ARG_TRACK_COVER) ?: ""
         val genre = arguments?.getString(ARG_TRACK_GENRE) ?: "Various"
+        val durationSeconds = arguments?.getInt(ARG_TRACK_DURATION) ?: 0
+        val albumTitle = arguments?.getString(ARG_TRACK_ALBUM) ?: ""
 
         trackToAdd = Track(
             id = trackId,
             title = trackTitle,
             artistName = trackArtist,
+            albumTitle = albumTitle,
+            durationSeconds = durationSeconds,
             audioUrl = audioUrl,
             coverImageUrl = coverUrl,
             genre = genre
@@ -68,11 +72,16 @@ class SelectPlaylistBottomSheet : BottomSheetDialogFragment() {
                     } else {
                         binding.rvSelectPlaylists.adapter = SelectPlaylistAdapter(playlists) { selectedPlaylist ->
                             trackToAdd?.let { track ->
+                                val saveOffline = binding.cbSaveOffline.isChecked
                                 viewLifecycleOwner.lifecycleScope.launch {
                                     container.playlistRepository.addTrackToPlaylist(selectedPlaylist.id, track)
+                                    if (saveOffline) {
+                                        container.offlineTrackManager.enqueueDownload(track)
+                                    }
+                                    val offlineNote = if (saveOffline) " & disimpan offline" else ""
                                     Toast.makeText(
                                         requireContext(),
-                                        "\"${track.title}\" berhasil ditambahkan ke ${selectedPlaylist.title}",
+                                        "\"${track.title}\" ditambahkan ke ${selectedPlaylist.title}$offlineNote",
                                         Toast.LENGTH_SHORT
                                     ).show()
                                     dismiss()
@@ -97,6 +106,8 @@ class SelectPlaylistBottomSheet : BottomSheetDialogFragment() {
         private const val ARG_TRACK_AUDIO = "arg_track_audio"
         private const val ARG_TRACK_COVER = "arg_track_cover"
         private const val ARG_TRACK_GENRE = "arg_track_genre"
+        private const val ARG_TRACK_DURATION = "arg_track_duration"
+        private const val ARG_TRACK_ALBUM = "arg_track_album"
 
         fun newInstance(track: Track): SelectPlaylistBottomSheet {
             return SelectPlaylistBottomSheet().apply {
@@ -107,6 +118,8 @@ class SelectPlaylistBottomSheet : BottomSheetDialogFragment() {
                     putString(ARG_TRACK_AUDIO, track.audioUrl)
                     putString(ARG_TRACK_COVER, track.coverImageUrl)
                     putString(ARG_TRACK_GENRE, track.genre)
+                    putInt(ARG_TRACK_DURATION, track.durationSeconds)
+                    putString(ARG_TRACK_ALBUM, track.albumTitle)
                 }
             }
         }

@@ -13,8 +13,12 @@ android {
         applicationId = "com.auralis.music"
         minSdk = 24
         targetSdk = 34
-        versionCode = 1
-        versionName = "1.0.0"
+        versionCode = 5
+        versionName = "1.0.5"
+
+        ndk {
+            abiFilters += listOf("arm64-v8a", "armeabi-v7a")
+        }
 
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
 
@@ -22,6 +26,7 @@ android {
         buildConfigField("String", "JAMENDO_BASE_URL", "\"https://api.jamendo.com/v3.0/\"")
         buildConfigField("String", "JAMENDO_CLIENT_ID", "\"3dce8b55\"")
         buildConfigField("String", "ITUNES_BASE_URL", "\"https://itunes.apple.com/\"")
+        buildConfigField("String", "VIP_BACKEND_BASE_URL", "\"http://10.0.2.2:3000/\"")
         buildConfigField("Boolean", "USE_DUMMY_DATA", "false")
     }
 
@@ -38,6 +43,7 @@ android {
     compileOptions {
         sourceCompatibility = JavaVersion.VERSION_17
         targetCompatibility = JavaVersion.VERSION_17
+        isCoreLibraryDesugaringEnabled = true
     }
 
     kotlinOptions {
@@ -87,12 +93,21 @@ dependencies {
     // Image Loading
     implementation(libs.coil)
 
+    // On-device Portrait Background Removal (ML Kit Selfie Segmentation)
+    implementation("com.google.mlkit:segmentation-selfie:16.0.0-beta6")
+
     // Networking & Serialization (Jamendo & Metadata API ready)
     implementation(libs.retrofit)
     implementation(libs.retrofit.converter.kotlinx.serialization)
     implementation(libs.okhttp)
     implementation(libs.okhttp.logging)
     implementation(libs.kotlinx.serialization.json)
+
+    // Java Desugaring
+    coreLibraryDesugaring("com.android.tools:desugar_jdk_libs:2.0.4")
+
+    // NewPipeExtractor for YouTube stream and metadata extraction
+    implementation("com.github.TeamNewPipe:NewPipeExtractor:v0.26.5")
 
     // Unit Testing
     testImplementation(libs.junit)

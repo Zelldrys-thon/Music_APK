@@ -11,7 +11,7 @@ import androidx.fragment.app.viewModels
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.lifecycleScope
 import androidx.lifecycle.repeatOnLifecycle
-import androidx.recyclerview.widget.LinearLayoutManager
+import androidx.recyclerview.widget.GridLayoutManager
 import com.auralis.music.AuralisApplication
 import com.auralis.music.R
 import com.auralis.music.core.model.Playlist
@@ -57,7 +57,8 @@ class PlaylistFragment : Fragment() {
                 CreateOrEditPlaylistDialog.newInstance(
                     id = playlist.id,
                     title = playlist.title,
-                    desc = playlist.description
+                    desc = playlist.description,
+                    cover = playlist.coverImageUrl
                 ).show(parentFragmentManager, "edit_playlist_dialog")
             },
             onDeletePlaylist = { playlist ->
@@ -66,7 +67,7 @@ class PlaylistFragment : Fragment() {
         )
 
         binding.rvPlaylists.apply {
-            layoutManager = LinearLayoutManager(requireContext())
+            layoutManager = GridLayoutManager(requireContext(), 2)
             adapter = playlistAdapter
         }
     }
@@ -98,10 +99,10 @@ class PlaylistFragment : Fragment() {
 
         parentFragmentManager.beginTransaction()
             .setCustomAnimations(
-                android.R.anim.fade_in,
-                android.R.anim.fade_out,
-                android.R.anim.fade_in,
-                android.R.anim.fade_out
+                R.anim.fragment_enter,
+                R.anim.fragment_exit,
+                R.anim.fragment_enter,
+                R.anim.fragment_exit
             )
             .replace(R.id.fragment_container, detailFragment)
             .addToBackStack("playlist_detail")
@@ -109,7 +110,7 @@ class PlaylistFragment : Fragment() {
     }
 
     private fun showDeleteConfirmationDialog(playlist: Playlist) {
-        AlertDialog.Builder(requireContext(), com.google.android.material.R.style.Theme_MaterialComponents_DayNight_Dialog_Alert)
+        AlertDialog.Builder(requireContext(), R.style.Theme_Auralis_AlertDialog)
             .setTitle("Hapus Playlist?")
             .setMessage("Apakah Anda yakin ingin menghapus playlist \"${playlist.title}\"?")
             .setPositiveButton("Hapus") { _, _ ->

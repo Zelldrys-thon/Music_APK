@@ -7,73 +7,93 @@
     android:layout_height="match_parent"
     android:background="@color/bg_main">
 
-    <!-- Fragment Navigation Container -->
-    <FrameLayout
-        android:id="@+id/fragment_container"
+    <!-- Slow-moving natural ambient gradient background -->
+    <com.auralis.music.ui.common.AmbientGradientView
+        android:id="@+id/ambient_gradient_bg"
         android:layout_width="0dp"
         android:layout_height="0dp"
-        app:layout_constraintBottom_toTopOf="@id/layout_mini_player"
+        app:layout_constraintBottom_toBottomOf="parent"
         app:layout_constraintEnd_toEndOf="parent"
         app:layout_constraintStart_toStartOf="parent"
         app:layout_constraintTop_toTopOf="parent" />
 
-    <!-- Global Mini Player (Integrated across entire application) -->
-    <androidx.cardview.widget.CardView
+    <!-- Full-bleed Fragment Navigation Container (content scrolls cleanly behind floating glass bars) -->
+    <FrameLayout
+        android:id="@+id/fragment_container"
+        android:layout_width="0dp"
+        android:layout_height="0dp"
+        app:layout_constraintBottom_toBottomOf="parent"
+        app:layout_constraintEnd_toEndOf="parent"
+        app:layout_constraintStart_toStartOf="parent"
+        app:layout_constraintTop_toTopOf="parent" />
+
+    <!-- Floating Frosted Glass Mini Player -->
+    <LinearLayout
         android:id="@+id/layout_mini_player"
         android:layout_width="0dp"
-        android:layout_height="64dp"
-        android:layout_marginStart="8dp"
-        android:layout_marginEnd="8dp"
-        android:layout_marginBottom="6dp"
+        android:layout_height="66dp"
+        android:layout_marginStart="14dp"
+        android:layout_marginEnd="14dp"
+        android:layout_marginBottom="10dp"
+        android:background="@drawable/bg_glass_mini_player"
+        android:elevation="14dp"
+        android:orientation="vertical"
         android:visibility="gone"
-        app:cardBackgroundColor="@color/bg_miniplayer"
-        app:cardCornerRadius="10dp"
-        app:cardElevation="6dp"
         app:layout_constraintBottom_toTopOf="@id/bottom_navigation"
         app:layout_constraintEnd_toEndOf="parent"
         app:layout_constraintStart_toStartOf="parent"
         tools:visibility="visible">
 
+        <ProgressBar
+            android:id="@+id/mini_player_progress"
+            style="?android:attr/progressBarStyleHorizontal"
+            android:layout_width="match_parent"
+            android:layout_height="2.5dp"
+            android:layout_marginStart="18dp"
+            android:layout_marginEnd="18dp"
+            android:indeterminate="false"
+            android:max="100"
+            android:progress="0"
+            android:progressBackgroundTint="@color/player_progress_bg"
+            android:progressTint="@color/brand_primary" />
+
         <androidx.constraintlayout.widget.ConstraintLayout
             android:layout_width="match_parent"
-            android:layout_height="match_parent">
+            android:layout_height="0dp"
+            android:layout_weight="1"
+            android:paddingStart="10dp"
+            android:paddingEnd="10dp">
 
-            <ProgressBar
-                android:id="@+id/mini_player_progress"
-                style="?android:attr/progressBarStyleHorizontal"
-                android:layout_width="0dp"
-                android:layout_height="3dp"
-                android:indeterminate="false"
-                android:max="100"
-                android:progress="0"
-                android:progressTint="@color/brand_primary"
-                android:progressBackgroundTint="@color/player_progress_bg"
-                app:layout_constraintEnd_toEndOf="parent"
-                app:layout_constraintStart_toStartOf="parent"
-                app:layout_constraintTop_toTopOf="parent" />
-
-            <ImageView
-                android:id="@+id/mini_player_thumbnail"
+            <androidx.cardview.widget.CardView
+                android:id="@+id/card_mini_thumb"
                 android:layout_width="44dp"
                 android:layout_height="44dp"
-                android:layout_marginStart="10dp"
-                android:scaleType="centerCrop"
-                android:src="@drawable/ic_music_note"
+                app:cardBackgroundColor="@color/bg_surface_elevated"
+                app:cardCornerRadius="12dp"
+                app:cardElevation="0dp"
                 app:layout_constraintBottom_toBottomOf="parent"
                 app:layout_constraintStart_toStartOf="parent"
-                app:layout_constraintTop_toBottomOf="@id/mini_player_progress" />
+                app:layout_constraintTop_toTopOf="parent">
+
+                <ImageView
+                    android:id="@+id/mini_player_thumbnail"
+                    android:layout_width="match_parent"
+                    android:layout_height="match_parent"
+                    android:scaleType="centerCrop"
+                    android:src="@drawable/ic_music_note" />
+            </androidx.cardview.widget.CardView>
 
             <LinearLayout
                 android:id="@+id/mini_player_text_container"
                 android:layout_width="0dp"
                 android:layout_height="wrap_content"
                 android:layout_marginStart="12dp"
-                android:layout_marginEnd="8dp"
+                android:layout_marginEnd="6dp"
                 android:orientation="vertical"
                 app:layout_constraintBottom_toBottomOf="parent"
                 app:layout_constraintEnd_toStartOf="@id/btn_mini_play_pause"
-                app:layout_constraintStart_toEndOf="@id/mini_player_thumbnail"
-                app:layout_constraintTop_toBottomOf="@id/mini_player_progress">
+                app:layout_constraintStart_toEndOf="@id/card_mini_thumb"
+                app:layout_constraintTop_toTopOf="parent">
 
                 <TextView
                     android:id="@+id/tv_mini_track_title"
@@ -84,7 +104,7 @@
                     android:textColor="@color/text_primary"
                     android:textSize="14sp"
                     android:textStyle="bold"
-                    tools:text="Midnight Horizon" />
+                    tools:text="Midnight Echo" />
 
                 <TextView
                     android:id="@+id/tv_mini_track_artist"
@@ -94,43 +114,67 @@
                     android:maxLines="1"
                     android:textColor="@color/text_secondary"
                     android:textSize="12sp"
-                    tools:text="Auralis Dreamer" />
+                    tools:text="Neon Pulse" />
             </LinearLayout>
 
             <ImageButton
                 android:id="@+id/btn_mini_play_pause"
-                android:layout_width="40dp"
-                android:layout_height="40dp"
+                android:layout_width="36dp"
+                android:layout_height="36dp"
                 android:layout_marginEnd="4dp"
-                android:background="?attr/selectableItemBackgroundBorderless"
+                android:background="@drawable/bg_player_circle"
                 android:contentDescription="Play or Pause"
+                android:padding="8dp"
                 android:src="@drawable/ic_play"
                 app:layout_constraintBottom_toBottomOf="parent"
                 app:layout_constraintEnd_toStartOf="@id/btn_mini_skip_next"
-                app:layout_constraintTop_toBottomOf="@id/mini_player_progress" />
+                app:layout_constraintTop_toTopOf="parent"
+                app:tint="@color/white" />
 
             <ImageButton
                 android:id="@+id/btn_mini_skip_next"
-                android:layout_width="40dp"
-                android:layout_height="40dp"
-                android:layout_marginEnd="10dp"
+                android:layout_width="34dp"
+                android:layout_height="34dp"
+                android:layout_marginEnd="2dp"
                 android:background="?attr/selectableItemBackgroundBorderless"
                 android:contentDescription="Skip Next"
                 android:src="@drawable/ic_skip_next"
                 app:layout_constraintBottom_toBottomOf="parent"
+                app:layout_constraintEnd_toStartOf="@id/btn_mini_close"
+                app:layout_constraintTop_toTopOf="parent"
+                app:tint="@color/text_primary" />
+
+            <ImageButton
+                android:id="@+id/btn_mini_close"
+                android:layout_width="30dp"
+                android:layout_height="30dp"
+                android:background="?attr/selectableItemBackgroundBorderless"
+                android:contentDescription="Tutup Mini Player"
+                android:padding="6dp"
+                android:src="@drawable/ic_close"
+                app:layout_constraintBottom_toBottomOf="parent"
                 app:layout_constraintEnd_toEndOf="parent"
-                app:layout_constraintTop_toBottomOf="@id/mini_player_progress" />
+                app:layout_constraintTop_toTopOf="parent"
+                app:tint="@color/text_secondary" />
 
         </androidx.constraintlayout.widget.ConstraintLayout>
-    </androidx.cardview.widget.CardView>
+    </LinearLayout>
 
-    <!-- Bottom Navigation Bar (Beranda & Playlist) -->
+    <!-- Floating Pill Glass Bottom Navigation Bar -->
     <com.google.android.material.bottomnavigation.BottomNavigationView
         android:id="@+id/bottom_navigation"
         android:layout_width="0dp"
-        android:layout_height="60dp"
-        android:background="@color/bg_surface"
+        android:layout_height="64dp"
+        android:layout_marginStart="14dp"
+        android:layout_marginEnd="14dp"
+        android:layout_marginBottom="12dp"
+        android:background="@drawable/bg_glass_bottom_nav"
+        android:elevation="16dp"
+        android:paddingStart="6dp"
+        android:paddingEnd="6dp"
+        app:itemActiveIndicatorStyle="@null"
         app:itemIconTint="@color/bottom_nav_colors"
+        app:itemRippleColor="@color/brand_primary_soft"
         app:itemTextColor="@color/bottom_nav_colors"
         app:labelVisibilityMode="labeled"
         app:layout_constraintBottom_toBottomOf="parent"

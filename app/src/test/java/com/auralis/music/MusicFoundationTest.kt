@@ -144,14 +144,19 @@ class MusicFoundationTest {
     }
 
     @Test
-    fun testPatHeaderFormatting() {
-        val formatHeader = com.auralis.music.core.update.UpdateManager.Companion::formatAuthHeader
-        assertEquals("Bearer ghp_test123", formatHeader("ghp_test123"))
-        assertEquals("Bearer ghp_test123", formatHeader("  ghp_test123  "))
-        assertEquals("Bearer ghp_test123", formatHeader("Bearer ghp_test123"))
-        assertEquals("token ghp_test123", formatHeader("token ghp_test123"))
-        assertEquals(null, formatHeader(""))
-        assertEquals(null, formatHeader("   "))
+    fun testVersionTagNormalizationAndComparison() {
+        val normalize = com.auralis.music.core.update.UpdateManager.Companion::normalizeVersionTag
+        val isNewer = com.auralis.music.core.update.UpdateManager.Companion::isNewerVersion
+        assertEquals("1.0.4", normalize("V1.0.4"))
+        assertEquals("1.0.4", normalize("v1.0.4"))
+        assertFalse(isNewer("1.0.4", "V1.0.4"))
+        assertTrue(isNewer("1.0.4", "V1.0.5"))
+        assertEquals(
+            "/Zelldrys-thon/Music_APK/releases/download/V1.0.4/Zellora.apk",
+            com.auralis.music.core.update.UpdateManager.extractApkPathFromHtml(
+                """<a href="/Zelldrys-thon/Music_APK/releases/download/V1.0.4/Zellora.apk">Zellora.apk</a>"""
+            )
+        )
     }
 
     @Test

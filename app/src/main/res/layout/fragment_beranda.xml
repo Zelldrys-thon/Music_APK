@@ -2,19 +2,21 @@
 <androidx.core.widget.NestedScrollView xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:app="http://schemas.android.com/apk/res-auto"
     xmlns:tools="http://schemas.android.com/tools"
+    android:id="@+id/scroll_beranda"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
-    android:background="@color/bg_main"
+    android:background="@android:color/transparent"
     android:fillViewport="true">
 
     <LinearLayout
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
         android:orientation="vertical"
-        android:paddingBottom="80dp">
+        android:paddingBottom="156dp">
 
         <!-- Top Header Bar -->
         <LinearLayout
+            android:id="@+id/layout_home_header"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:gravity="center_vertical"
@@ -42,21 +44,37 @@
                     android:id="@+id/tv_app_brand"
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
-                    android:text="Auralis Music"
+                    android:text="Zellora"
                     android:textColor="@color/text_primary"
                     android:textSize="26sp"
                     android:textStyle="bold" />
             </LinearLayout>
 
+            <TextView
+                android:id="@+id/btn_open_poster_live"
+                android:layout_width="wrap_content"
+                android:layout_height="38dp"
+                android:layout_marginEnd="8dp"
+                android:background="@drawable/bg_glass_panel"
+                android:clickable="true"
+                android:focusable="true"
+                android:gravity="center"
+                android:paddingStart="12dp"
+                android:paddingEnd="12dp"
+                android:text="Poster Live"
+                android:textColor="@color/white"
+                android:textSize="12sp"
+                android:textStyle="bold" />
+
             <ImageButton
                 android:id="@+id/iv_header_search"
-                android:layout_width="42dp"
-                android:layout_height="42dp"
-                android:background="@drawable/bg_chip_unselected"
+                android:layout_width="46dp"
+                android:layout_height="46dp"
+                android:background="@drawable/bg_liquid_glass_circle"
                 android:contentDescription="Cari Musik"
-                android:padding="9dp"
+                android:padding="11dp"
                 android:src="@drawable/ic_search"
-                app:tint="@color/brand_primary" />
+                app:tint="@color/white" />
         </LinearLayout>
 
         <!-- Horizontal Category Pills -->
@@ -72,32 +90,40 @@
             android:paddingBottom="14dp"
             app:layoutManager="androidx.recyclerview.widget.LinearLayoutManager" />
 
-        <!-- Hero Featured Track Card -->
+        <!-- Hero Featured Track Card (Luminous Frosted Glass) -->
         <androidx.cardview.widget.CardView
             android:id="@+id/card_hero_featured"
             android:layout_width="match_parent"
-            android:layout_height="180dp"
+            android:layout_height="184dp"
             android:layout_marginStart="20dp"
             android:layout_marginEnd="20dp"
             android:layout_marginBottom="24dp"
-            app:cardCornerRadius="18dp"
-            app:cardElevation="6dp">
+            app:cardBackgroundColor="@android:color/transparent"
+            app:cardCornerRadius="24dp"
+            app:cardElevation="0dp">
 
             <FrameLayout
                 android:layout_width="match_parent"
-                android:layout_height="match_parent">
+                android:layout_height="match_parent"
+                android:background="@drawable/bg_glass_panel">
 
                 <ImageView
                     android:id="@+id/iv_hero_background"
                     android:layout_width="match_parent"
                     android:layout_height="match_parent"
+                    android:alpha="0.45"
                     android:scaleType="centerCrop"
                     android:src="@drawable/bg_hero_gradient" />
 
                 <View
                     android:layout_width="match_parent"
                     android:layout_height="match_parent"
-                    android:background="#990B0E14" />
+                    android:background="#80121024" />
+
+                <View
+                    android:layout_width="match_parent"
+                    android:layout_height="match_parent"
+                    android:background="@drawable/bg_glass_panel" />
 
                 <androidx.constraintlayout.widget.ConstraintLayout
                     android:layout_width="match_parent"
@@ -110,11 +136,11 @@
                         android:layout_height="wrap_content"
                         android:background="@drawable/bg_chip_selected"
                         android:paddingStart="10dp"
-                        android:paddingTop="3dp"
+                        android:paddingTop="4dp"
                         android:paddingEnd="10dp"
-                        android:paddingBottom="3dp"
-                        android:text="Lagu Pilihan Hari Ini"
-                        android:textColor="@color/black"
+                        android:paddingBottom="4dp"
+                        android:text="Pilihan Hari Ini"
+                        android:textColor="@color/white"
                         android:textSize="11sp"
                         android:textStyle="bold"
                         app:layout_constraintStart_toStartOf="parent"
@@ -124,7 +150,7 @@
                         android:id="@+id/tv_hero_title"
                         android:layout_width="0dp"
                         android:layout_height="wrap_content"
-                        android:layout_marginTop="10dp"
+                        android:layout_marginTop="12dp"
                         android:layout_marginEnd="16dp"
                         android:ellipsize="end"
                         android:maxLines="1"
@@ -140,7 +166,7 @@
                         android:id="@+id/tv_hero_artist"
                         android:layout_width="0dp"
                         android:layout_height="wrap_content"
-                        android:layout_marginTop="2dp"
+                        android:layout_marginTop="3dp"
                         android:layout_marginEnd="16dp"
                         android:ellipsize="end"
                         android:maxLines="1"
@@ -151,72 +177,78 @@
                         app:layout_constraintTop_toBottomOf="@id/tv_hero_title"
                         tools:text="Auralis Dreamer • Lo-Fi Chill" />
 
-                    <com.google.android.material.button.MaterialButton
+                    <ImageButton
                         android:id="@+id/btn_hero_play"
-                        android:layout_width="54dp"
-                        android:layout_height="54dp"
-                        android:backgroundTint="@color/brand_primary"
-                        android:insetLeft="0dp"
-                        android:insetTop="0dp"
-                        android:insetRight="0dp"
-                        android:insetBottom="0dp"
-                        app:cornerRadius="27dp"
-                        app:icon="@drawable/ic_play"
-                        app:iconGravity="textStart"
-                        app:iconPadding="0dp"
-                        app:iconTint="@color/black"
+                        android:layout_width="56dp"
+                        android:layout_height="56dp"
+                        android:background="@drawable/bg_player_circle"
+                        android:contentDescription="Putar Pilihan Hari Ini"
+                        android:elevation="6dp"
+                        android:padding="13dp"
+                        android:src="@drawable/ic_play"
                         app:layout_constraintBottom_toBottomOf="parent"
                         app:layout_constraintEnd_toEndOf="parent"
-                        app:layout_constraintTop_toTopOf="parent" />
+                        app:layout_constraintTop_toTopOf="parent"
+                        app:tint="@color/white" />
 
                 </androidx.constraintlayout.widget.ConstraintLayout>
             </FrameLayout>
         </androidx.cardview.widget.CardView>
 
-        <!-- Section: Trending Music -->
+        <!-- Section 1: Recently Played (Dynamic from History) -->
         <LinearLayout
+            android:id="@+id/section_recently_played"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:orientation="horizontal"
-            android:paddingStart="20dp"
-            android:paddingEnd="20dp"
-            android:paddingBottom="12dp">
+            android:orientation="vertical"
+            android:visibility="gone"
+            tools:visibility="visible">
 
-            <TextView
-                android:layout_width="0dp"
+            <LinearLayout
+                android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:layout_weight="1"
-                android:text="Trending Terpanas"
-                android:textColor="@color/text_primary"
-                android:textSize="18sp"
-                android:textStyle="bold" />
+                android:gravity="center_vertical"
+                android:orientation="horizontal"
+                android:paddingStart="20dp"
+                android:paddingEnd="20dp"
+                android:paddingBottom="10dp">
 
-            <TextView
-                android:id="@+id/tv_see_all_trending"
-                android:layout_width="wrap_content"
+                <TextView
+                    android:layout_width="0dp"
+                    android:layout_height="wrap_content"
+                    android:layout_weight="1"
+                    android:text="Baru Saja Diputar"
+                    android:textColor="@color/text_primary"
+                    android:textSize="18sp"
+                    android:textStyle="bold" />
+
+                <TextView
+                    android:id="@+id/tv_play_recent"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:text="Putar"
+                    android:textColor="@color/brand_primary"
+                    android:textSize="13sp"
+                    android:textStyle="bold" />
+            </LinearLayout>
+
+            <androidx.recyclerview.widget.RecyclerView
+                android:id="@+id/rv_recently_played"
+                android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:text="Putar Semua"
-                android:textColor="@color/brand_primary"
-                android:textSize="13sp"
-                android:textStyle="bold" />
+                android:clipToPadding="false"
+                android:orientation="horizontal"
+                android:paddingStart="20dp"
+                android:paddingEnd="8dp"
+                android:paddingBottom="22dp"
+                app:layoutManager="androidx.recyclerview.widget.LinearLayoutManager" />
         </LinearLayout>
 
-        <!-- Horizontal Trending RecyclerView -->
-        <androidx.recyclerview.widget.RecyclerView
-            android:id="@+id/rv_trending"
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:clipToPadding="false"
-            android:orientation="horizontal"
-            android:paddingStart="20dp"
-            android:paddingEnd="8dp"
-            android:paddingBottom="24dp"
-            app:layoutManager="androidx.recyclerview.widget.LinearLayoutManager" />
-
-        <!-- Section: Discovery / Recommendations -->
+        <!-- Section 2: Discovery / Recommendations -->
         <LinearLayout
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
+            android:gravity="center_vertical"
             android:orientation="horizontal"
             android:paddingStart="20dp"
             android:paddingEnd="20dp"
@@ -233,7 +265,34 @@
                 android:textStyle="bold" />
         </LinearLayout>
 
-        <!-- Vertical Recommendations RecyclerView -->
+        <!-- Skeleton for Recommendations -->
+        <LinearLayout
+            android:id="@+id/skeleton_recommendations"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:orientation="vertical"
+            android:paddingStart="20dp"
+            android:paddingEnd="20dp"
+            android:visibility="gone">
+
+            <View
+                android:layout_width="match_parent"
+                android:layout_height="64dp"
+                android:layout_marginBottom="10dp"
+                android:background="@drawable/bg_skeleton_item" />
+
+            <View
+                android:layout_width="match_parent"
+                android:layout_height="64dp"
+                android:layout_marginBottom="10dp"
+                android:background="@drawable/bg_skeleton_item" />
+
+            <View
+                android:layout_width="match_parent"
+                android:layout_height="64dp"
+                android:background="@drawable/bg_skeleton_item" />
+        </LinearLayout>
+
         <androidx.recyclerview.widget.RecyclerView
             android:id="@+id/rv_recommendations"
             android:layout_width="match_parent"

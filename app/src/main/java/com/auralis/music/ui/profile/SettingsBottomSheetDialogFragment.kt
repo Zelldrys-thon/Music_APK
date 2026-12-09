@@ -6,14 +6,17 @@ import android.view.LayoutInflater
 import android.view.View
 import android.view.ViewGroup
 import android.widget.Toast
+import androidx.activity.result.contract.ActivityResultContracts
 import com.auralis.music.AuralisApplication
 import com.auralis.music.BuildConfig
 import com.auralis.music.databinding.DialogSettingsBinding
+import com.auralis.music.player.FloatingPlayerService
+import com.auralis.music.ui.MainActivity
+import com.auralis.music.ui.common.ZelloraBottomSheetDialogFragment
 import com.auralis.music.ui.update.UpdateBottomSheetDialogFragment
-import com.google.android.material.bottomsheet.BottomSheetDialogFragment
 import java.io.File
 
-class SettingsBottomSheetDialogFragment : BottomSheetDialogFragment() {
+class SettingsBottomSheetDialogFragment : ZelloraBottomSheetDialogFragment() {
 
     private var _binding: DialogSettingsBinding? = null
     private val binding get() = _binding!!
@@ -23,7 +26,13 @@ class SettingsBottomSheetDialogFragment : BottomSheetDialogFragment() {
     }
 
     private val prefs by lazy {
-        requireContext().getSharedPreferences("auralis_settings_prefs", Context.MODE_PRIVATE)
+        requireContext().getSharedPreferences(MainActivity.PREFS_NAME, Context.MODE_PRIVATE)
+    }
+
+    private val overlayPermissionLauncher = registerForActivityResult(
+        ActivityResultContracts.StartActivityForResult()
+    ) {
+        updateOverlayPermissionUi()
     }
 
     override fun onCreateView(
@@ -40,8 +49,8 @@ class SettingsBottomSheetDialogFragment : BottomSheetDialogFragment() {
 
         setupVersionInfo()
         setupAudioQuality()
+        setupFloatingOverlayPreference()
         setupCacheInfo()
-        setupPatConfiguration()
         setupDeveloperBranding()
 
         binding.btnCloseSettings.setOnClickListener {
@@ -58,7 +67,7 @@ class SettingsBottomSheetDialogFragment : BottomSheetDialogFragment() {
     }
 
     private fun setupVersionInfo() {
-        binding.tvSettingsVersionName.text = "Auralis v${BuildConfig.VERSION_NAME} (Build ${BuildConfig.VERSION_CODE})"
+        binding.tvSettingsVersionName.text = "Zellora v${BuildConfig.VERSION_NAME} (Build ${BuildConfig.VERSION_CODE})"
     }
 
     private fun setupAudioQuality() {
@@ -70,6 +79,50 @@ class SettingsBottomSheetDialogFragment : BottomSheetDialogFragment() {
             val text = if (isChecked) "Kualitas audio: Tinggi (MP32)" else "Kualitas audio: Standar"
             Toast.makeText(requireContext(), text, Toast.LENGTH_SHORT).show()
         }
+    }
+
+    private fun setupFloatingOverlayPreference() {
+        val enabled = prefs.getBoolean(MainActivity.PREF_AUTO_FLOATING_PLAYER, true)
+        binding.switchAutoFloating.isChecked = enabled
+        updateOverlayPermissionUi()
+
+        binding.switchAutoFloating.setOnCheckedChangeListener { _, isChecked ->
+            prefs.edit().putBoolean(MainActivity.PREF_AUTO_FLOATING_PLAYER, isChecked).apply()
+            if (isChecked && !FloatingPlayerService.canDrawOverlay(requireContext())) {
+                overlayPermissionLauncher.launch(
+                    FloatingPlayerService.createOverlayPermissionIntent(requireContext())
+                )
+            } else {
+                val msg = if (isChecked) {
+                    "Floating Player otomatis saat keluar aplikasi diaktifkan"
+                } else {
+                    "Floating Player otomatis dimatikan"
+                }
+                Toast.makeText(requireContext(), msg, Toast.LENGTH_SHORT).show()
+            }
+        }
+
+        binding.layoutOverlayPermissionRow.setOnClickListener {
+            overlayPermissionLauncher.launch(
+                FloatingPlayerService.createOverlayPermissionIntent(requireContext())
+            )
+        }
+    }
+
+    private fun updateOverlayPermissionUi() {
+        if (_binding == null) return
+        val granted = FloatingPlayerService.canDrawOverlay(requireContext())
+        binding.tvOverlayPermissionStatus.text = if (granted) {
+            "Izin tampil di atas aplikasi: Aktif"
+        } else {
+            "Izin tampil di atas aplikasi: Belum aktif"
+        }
+        binding.tvOverlayPermissionAction.text = if (granted) "Ubah" else "Izinkan"
+    }
+
+    override fun onResume() {
+        super.onResume()
+        updateOverlayPermissionUi()
     }
 
     private fun setupCacheInfo() {
@@ -102,20 +155,6 @@ class SettingsBottomSheetDialogFragment : BottomSheetDialogFragment() {
         return size
     }
 
-    private fun setupPatConfiguration() {
-        val currentPat = container.updateManager.getCustomPat()
-        if (currentPat.isNotBlank()) {
-            binding.etGithubPat.setText(currentPat)
-        }
-
-        binding.btnSavePat.setOnClickListener {
-            val pat = binding.etGithubPat.text?.toString()?.trim() ?: ""
-            container.updateManager.saveCustomPat(pat)
-            val msg = if (pat.isNotBlank()) "Token GitHub disimpan dengan aman" else "Token dihapus (akses publik)"
-            Toast.makeText(requireContext(), msg, Toast.LENGTH_SHORT).show()
-        }
-    }
-
     private fun setupDeveloperBranding() {
         binding.tvDeveloperInfo.text = "Dikembangkan oleh Zell / Zelldrys"
         binding.tvDeveloperEmail.text = "maxzelldrys@gmail.com"
@@ -124,7 +163,7 @@ class SettingsBottomSheetDialogFragment : BottomSheetDialogFragment() {
         binding.btnContactEmail.setOnClickListener {
             try {
                 val emailIntent = android.content.Intent(android.content.Intent.ACTION_SENDTO).apply {
-                    data = android.net.Uri.parse("mailto:maxzelldrys@gmail.com?subject=Auralis Music Support")
+                    data = android.net.Uri.parse("mailto:maxzelldrys@gmail.com?subject=Zellora Music Support")
                 }
                 startActivity(emailIntent)
             } catch (e: Exception) {

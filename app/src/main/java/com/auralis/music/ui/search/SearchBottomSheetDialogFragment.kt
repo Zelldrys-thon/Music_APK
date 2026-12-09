@@ -15,8 +15,8 @@ import com.auralis.music.core.model.Track
 import com.auralis.music.core.result.Resource
 import com.auralis.music.databinding.DialogSearchTracksBinding
 import com.auralis.music.ui.adapter.TrackRowAdapter
+import com.auralis.music.ui.common.ZelloraBottomSheetDialogFragment
 import com.auralis.music.ui.playlist.SelectPlaylistBottomSheet
-import com.google.android.material.bottomsheet.BottomSheetDialogFragment
 import kotlinx.coroutines.FlowPreview
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.debounce
@@ -24,7 +24,8 @@ import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.launch
 
 @OptIn(FlowPreview::class)
-class SearchBottomSheetDialogFragment : BottomSheetDialogFragment() {
+class SearchBottomSheetDialogFragment : ZelloraBottomSheetDialogFragment() {
+    override val expandFullHeight: Boolean = true
 
     private var _binding: DialogSearchTracksBinding? = null
     private val binding get() = _binding!!
@@ -59,7 +60,7 @@ class SearchBottomSheetDialogFragment : BottomSheetDialogFragment() {
         searchAdapter = TrackRowAdapter(
             onTrackClick = { track ->
                 container.globalMusicPlayer.playTrack(track, searchResults)
-                Toast.makeText(requireContext(), "Memutar: ${track.title}", Toast.LENGTH_SHORT).show()
+                (activity as? com.auralis.music.ui.MainActivity)?.openNowPlayingPlayer()
                 dismiss()
             },
             onFavoriteToggle = { track ->
@@ -105,7 +106,7 @@ class SearchBottomSheetDialogFragment : BottomSheetDialogFragment() {
                             binding.pbSearchLoading.visibility = View.INVISIBLE
                             binding.rvSearchResults.visibility = View.GONE
                             binding.tvSearchEmpty.visibility = View.VISIBLE
-                            binding.tvSearchEmpty.text = "Ketik minimal 2 karakter untuk mencari lagu di YouTube Music."
+                            binding.tvSearchEmpty.text = "Cari judul lagu, artis, atau tempel link Spotify..."
                         } else {
                             performSearch(query)
                         }

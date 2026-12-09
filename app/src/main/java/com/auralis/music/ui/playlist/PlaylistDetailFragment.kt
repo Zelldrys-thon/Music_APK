@@ -9,6 +9,8 @@ import androidx.fragment.app.Fragment
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.lifecycleScope
 import androidx.lifecycle.repeatOnLifecycle
+import androidx.recyclerview.widget.ItemTouchHelper
+import androidx.recyclerview.widget.RecyclerView
 import coil.load
 import com.auralis.music.AuralisApplication
 import com.auralis.music.R
@@ -55,6 +57,7 @@ class PlaylistDetailFragment : Fragment() {
         setupRecyclerView()
         setupListeners()
         observePlaylistTracks()
+        observeActiveTrack()
     }
 
     private fun setupViews() {
@@ -77,7 +80,25 @@ class PlaylistDetailFragment : Fragment() {
             onTrackClick = { clickedTrack ->
                 val index = currentTracks.indexOfFirst { it.id == clickedTrack.id }.coerceAtLeast(0)
                 container.globalMusicPlayer.playQueue(currentTracks, index)
-                Toast.makeText(requireContext(), "Memutar: ${clickedTrack.title}", Toast.LENGTH_SHORT).show()
+                (activity as? com.auralis.music.ui.MainActivity)?.openNowPlayingPlayer()
+            },
+            onAddToQueueClick = { track ->
+                container.globalMusicPlayer.addToQueue(track)
+                Toast.makeText(requireContext(), "\"${track.title}\" ditambahkan ke antrean", Toast.LENGTH_SHORT).show()
+            },
+            onToggleOfflineClick = { track, currentlyOffline ->
+                if (currentlyOffline) {
+                    container.offlineTrackManager.removeOfflineTrack(track.id)
+                    Toast.makeText(requireContext(), "\"${track.title}\" dihapus dari offline", Toast.LENGTH_SHORT).show()
+                } else {
+                    Toast.makeText(requireContext(), "Mengunduh \"${track.title}\" untuk mode offline...", Toast.LENGTH_SHORT).show()
+                    container.offlineTrackManager.enqueueDownload(track) { ok ->
+                        if (context != null) {
+                            val msg = if (ok) "\"${track.title}\" siap diputar offline" else "Gagal mengunduh \"${track.title}\""
+                            Toast.makeText(requireContext(), msg, Toast.LENGTH_SHORT).show()
+                        }
+                    }
+                }
             },
             onRemoveClick = { trackToRemove ->
                 viewLifecycleOwner.lifecycleScope.launch {
@@ -88,6 +109,40 @@ class PlaylistDetailFragment : Fragment() {
         )
 
         binding.rvDetailTracks.adapter = trackAdapter
+
+        val touchHelper = ItemTouchHelper(object : ItemTouchHelper.SimpleCallback(
+            ItemTouchHelper.UP or ItemTouchHelper.DOWN,
+            0
+        ) {
+            override fun onMove(
+                recyclerView: RecyclerView,
+                viewHolder: RecyclerView.ViewHolder,
+                target: RecyclerView.ViewHolder
+            ): Boolean {
+                val from = viewHolder.bindingAdapterPosition
+                val to = target.bindingAdapterPosition
+                if (from in currentTracks.indices && to in currentTracks.indices) {
+                    val mutable = currentTracks.toMutableList()
+                    val moved = mutable.removeAt(from)
+                    mutable.add(to, moved)
+                    currentTracks = mutable
+                    trackAdapter.submitList(mutable)
+                    return true
+                }
+                return false
+            }
+
+            override fun onSwiped(viewHolder: RecyclerView.ViewHolder, direction: Int) = Unit
+
+            override fun clearView(recyclerView: RecyclerView, viewHolder: RecyclerView.ViewHolder) {
+                super.clearView(recyclerView, viewHolder)
+                val snapshot = currentTracks.toList()
+                viewLifecycleOwner.lifecycleScope.launch {
+                    container.playlistRepository.reorderPlaylistTracks(playlistId, snapshot)
+                }
+            }
+        })
+        touchHelper.attachToRecyclerView(binding.rvDetailTracks)
     }
 
     private fun setupListeners() {
@@ -98,7 +153,7 @@ class PlaylistDetailFragment : Fragment() {
         binding.btnPlayAll.setOnClickListener {
             if (currentTracks.isNotEmpty()) {
                 container.globalMusicPlayer.playQueue(currentTracks, 0)
-                Toast.makeText(requireContext(), "Memutar playlist: $playlistTitle", Toast.LENGTH_SHORT).show()
+                (activity as? com.auralis.music.ui.MainActivity)?.openNowPlayingPlayer()
             } else {
                 Toast.makeText(requireContext(), "Tambahkan lagu terlebih dahulu", Toast.LENGTH_SHORT).show()
             }
@@ -108,12 +163,36 @@ class PlaylistDetailFragment : Fragment() {
             if (currentTracks.isNotEmpty()) {
                 val shuffled = currentTracks.shuffled()
                 container.globalMusicPlayer.playQueue(shuffled, 0)
-                Toast.makeText(requireContext(), "Memutar acak playlist", Toast.LENGTH_SHORT).show()
+                (activity as? com.auralis.music.ui.MainActivity)?.openNowPlayingPlayer()
             }
         }
 
         binding.btnAddTrackToPlaylist.setOnClickListener {
             openTrackPicker()
+        }
+
+        binding.btnOfflinePlaylist.setOnClickListener {
+            if (currentTracks.isEmpty()) {
+                Toast.makeText(requireContext(), "Playlist masih kosong", Toast.LENGTH_SHORT).show()
+                return@setOnClickListener
+            }
+            val offlineIds = container.offlineTrackManager.offlineTrackIds.value
+            val allOffline = currentTracks.all { offlineIds.contains(it.id) }
+            if (allOffline) {
+                currentTracks.forEach { container.offlineTrackManager.removeOfflineTrack(it.id) }
+                Toast.makeText(requireContext(), "Penyimpanan offline playlist dihapus", Toast.LENGTH_SHORT).show()
+            } else {
+                Toast.makeText(requireContext(), "Menyimpan ${currentTracks.size} lagu ke mode offline...", Toast.LENGTH_SHORT).show()
+                container.offlineTrackManager.downloadAll(currentTracks) { okCount, total ->
+                    if (context != null) {
+                        Toast.makeText(
+                            requireContext(),
+                            "$okCount dari $total lagu siap diputar offline",
+                            Toast.LENGTH_SHORT
+                        ).show()
+                    }
+                }
+            }
         }
 
         binding.btnAddFirstTrack.setOnClickListener {
@@ -133,7 +212,14 @@ class PlaylistDetailFragment : Fragment() {
             viewLifecycleOwner.repeatOnLifecycle(Lifecycle.State.STARTED) {
                 container.playlistRepository.getTracksForPlaylist(playlistId).collect { tracks ->
                     currentTracks = tracks
-                    binding.tvDetailCount.text = "${tracks.size} lagu tersimpan"
+                    val totalSeconds = tracks.sumOf { it.durationSeconds }
+                    val totalMins = totalSeconds / 60
+                    val remSecs = totalSeconds % 60
+                    binding.tvDetailCount.text = if (totalSeconds > 0) {
+                        "${tracks.size} lagu • %d:%02d".format(totalMins, remSecs)
+                    } else {
+                        "${tracks.size} lagu tersimpan"
+                    }
 
                     if (tracks.isEmpty()) {
                         binding.layoutEmptyDetail.visibility = View.VISIBLE
@@ -143,6 +229,31 @@ class PlaylistDetailFragment : Fragment() {
                         binding.rvDetailTracks.visibility = View.VISIBLE
                         trackAdapter.submitList(tracks)
                     }
+                }
+            }
+        }
+    }
+
+    private fun observeActiveTrack() {
+        viewLifecycleOwner.lifecycleScope.launch {
+            viewLifecycleOwner.repeatOnLifecycle(Lifecycle.State.STARTED) {
+                launch {
+                    container.globalMusicPlayer.playerState.collect { state ->
+                        trackAdapter.activeTrackId = state.currentTrack?.id
+                    }
+                }
+                launch {
+                    kotlinx.coroutines.flow.combine(
+                        container.offlineTrackManager.offlineTrackIds,
+                        container.offlineTrackManager.downloadingTrackIds
+                    ) { offline, downloading -> offline to downloading }
+                        .collect { (offline, downloading) ->
+                            trackAdapter.updateOfflineStates(offline, downloading)
+                            val allOffline = currentTracks.isNotEmpty() && currentTracks.all { offline.contains(it.id) }
+                            binding.btnOfflinePlaylist.setIconResource(
+                                if (allOffline) R.drawable.ic_offline_done else R.drawable.ic_download
+                            )
+                        }
                 }
             }
         }

@@ -9,3 +9,6 @@
 .externalNativeBuild
 .cxx
 local.properties
+*.apk
+scrapr-service/node_modules/
+scrapr-service/data/

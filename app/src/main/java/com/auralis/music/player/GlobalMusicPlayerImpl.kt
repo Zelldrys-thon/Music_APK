@@ -25,15 +25,21 @@ class GlobalMusicPlayerImpl(
     private val onTrackStarted: ((Track) -> Unit)? = null
 ) : GlobalMusicPlayer {
 
+    private val appContext = context.applicationContext
     private val applicationScope = CoroutineScope(SupervisorJob() + Dispatchers.Main)
     private var progressJob: Job? = null
+    private var sleepTimerJob: Job? = null
 
-    private val exoPlayer: ExoPlayer = ExoPlayer.Builder(context.applicationContext).build()
+    private val exoPlayer: ExoPlayer = ExoPlayer.Builder(appContext).build()
 
-    private val _playerState = MutableStateFlow(PlayerState())
+    private val _playerState = MutableStateFlow(PlayerState(audioSessionId = exoPlayer.audioSessionId))
     override val playerState: StateFlow<PlayerState> = _playerState.asStateFlow()
 
     private val playerListener = object : Player.Listener {
+        override fun onAudioSessionIdChanged(audioSessionId: Int) {
+            _playerState.update { it.copy(audioSessionId = audioSessionId) }
+        }
+
         override fun onIsPlayingChanged(isPlaying: Boolean) {
             _playerState.update { it.copy(isPlaying = isPlaying) }
             if (isPlaying) {
@@ -114,9 +120,27 @@ class GlobalMusicPlayerImpl(
         playCurrentIndex()
     }
 
+    override fun prefetchTracks(tracks: List<Track>) {
+        if (tracks.isEmpty()) return
+        tracks.take(4).forEach { track ->
+            applicationScope.launch(Dispatchers.IO) {
+                try {
+                    playbackProvider.prefetchStream(track)
+                } catch (_: Exception) {
+                }
+            }
+        }
+    }
+
     private fun playCurrentIndex() {
         val state = _playerState.value
         val track = state.currentTrack ?: return
+
+        // Pre-resolve next tracks in queue in background so transitions are instant
+        val nextUpcoming = state.queue.drop(state.currentIndex + 1).take(2)
+        if (nextUpcoming.isNotEmpty()) {
+            prefetchTracks(nextUpcoming)
+        }
 
         applicationScope.launch {
             _playerState.update { it.copy(isBuffering = true, errorMessage = null) }
@@ -124,10 +148,22 @@ class GlobalMusicPlayerImpl(
             when (streamResult) {
                 is PlaybackStreamResult.Available -> {
                     try {
-                        val mediaItem = MediaItem.fromUri(streamResult.streamUrl)
+                        val mediaItem = PlaybackAdapter.toMediaItem(
+                            track.copy(
+                                audioUrl = streamResult.streamUrl,
+                                playbackInfo = com.auralis.music.core.model.PlaybackInfo(
+                                    streamUrl = streamResult.streamUrl,
+                                    mimeType = streamResult.format,
+                                    isStreamAvailable = true
+                                )
+                            )
+                        ) ?: MediaItem.fromUri(streamResult.streamUrl)
+
+                        exoPlayer.playWhenReady = true
                         exoPlayer.setMediaItem(mediaItem)
                         exoPlayer.prepare()
                         exoPlayer.play()
+                        MusicPlaybackService.ensureRunning(appContext)
                         _playerState.update { it.copy(isBuffering = false) }
                         onTrackStarted?.invoke(track)
                     } catch (e: Exception) {
@@ -254,6 +290,76 @@ class GlobalMusicPlayerImpl(
         }
     }
 
+    override fun reorderQueue(fromIndex: Int, toIndex: Int) {
+        _playerState.update { current ->
+            val list = current.queue.toMutableList()
+            if (fromIndex !in list.indices || toIndex !in list.indices || fromIndex == toIndex) {
+                return@update current
+            }
+            val item = list.removeAt(fromIndex)
+            list.add(toIndex, item)
+            val newCurrentIndex = when (current.currentIndex) {
+                fromIndex -> toIndex
+                in (toIndex until fromIndex) -> current.currentIndex + 1
+                in ((fromIndex + 1)..toIndex) -> current.currentIndex - 1
+                else -> current.currentIndex
+            }
+            current.copy(queue = list, currentIndex = newCurrentIndex)
+        }
+    }
+
+    override fun removeFromQueue(index: Int) {
+        _playerState.update { current ->
+            val list = current.queue.toMutableList()
+            if (index !in list.indices || index == current.currentIndex) return@update current
+            list.removeAt(index)
+            val newCurrentIndex = if (index < current.currentIndex) current.currentIndex - 1 else current.currentIndex
+            current.copy(queue = list, currentIndex = newCurrentIndex)
+        }
+    }
+
+    override fun setVolume(volume: Float) {
+        val clamped = volume.coerceIn(0f, 1f)
+        exoPlayer.volume = clamped
+        _playerState.update { it.copy(volume = clamped) }
+    }
+
+    override fun startSleepTimer(minutes: Int) {
+        cancelSleepTimer()
+        if (minutes <= 0) return
+        var remainingMs = minutes * 60_000L
+        _playerState.update { it.copy(sleepTimerRemainingMs = remainingMs) }
+        sleepTimerJob = applicationScope.launch {
+            while (isActive && remainingMs > 0L) {
+                delay(1000L)
+                remainingMs = (remainingMs - 1000L).coerceAtLeast(0L)
+                _playerState.update { it.copy(sleepTimerRemainingMs = remainingMs) }
+            }
+            if (isActive && remainingMs == 0L) {
+                pause()
+                _playerState.update { it.copy(sleepTimerRemainingMs = null) }
+            }
+        }
+    }
+
+    override fun cancelSleepTimer() {
+        sleepTimerJob?.cancel()
+        sleepTimerJob = null
+        _playerState.update { it.copy(sleepTimerRemainingMs = null) }
+    }
+
+    override fun clearPlayback() {
+        stopProgressTracker()
+        cancelSleepTimer()
+        exoPlayer.stop()
+        exoPlayer.clearMediaItems()
+        _playerState.value = PlayerState(audioSessionId = exoPlayer.audioSessionId)
+        MusicPlaybackService.stop(appContext)
+        FloatingPlayerService.stop(appContext)
+    }
+
+    override fun getMediaSessionPlayer(): Player = exoPlayer
+
     private fun handleTrackEnded() {
         when (_playerState.value.repeatMode) {
             RepeatMode.ONE -> {
@@ -298,6 +404,7 @@ class GlobalMusicPlayerImpl(
 
     override fun release() {
         stopProgressTracker()
+        cancelSleepTimer()
         exoPlayer.removeListener(playerListener)
         exoPlayer.release()
     }

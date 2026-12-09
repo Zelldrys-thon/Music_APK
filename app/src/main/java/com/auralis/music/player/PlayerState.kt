@@ -16,6 +16,9 @@ data class PlayerState(
     val isShuffle: Boolean = false,
     val queue: List<Track> = emptyList(),
     val currentIndex: Int = -1,
+    val volume: Float = 1.0f,
+    val audioSessionId: Int = 0,
+    val sleepTimerRemainingMs: Long? = null,
     val errorMessage: String? = null
 ) {
     val hasNext: Boolean

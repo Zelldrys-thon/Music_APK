@@ -2,22 +2,39 @@
 <androidx.constraintlayout.widget.ConstraintLayout xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:app="http://schemas.android.com/apk/res-auto"
     xmlns:tools="http://schemas.android.com/tools"
+    android:id="@+id/playlist_track_root"
     android:layout_width="match_parent"
     android:layout_height="wrap_content"
-    android:background="?attr/selectableItemBackground"
-    android:paddingStart="8dp"
-    android:paddingTop="8dp"
-    android:paddingEnd="4dp"
-    android:paddingBottom="8dp">
+    android:layout_marginBottom="8dp"
+    android:background="@drawable/bg_glass_card"
+    android:paddingStart="10dp"
+    android:paddingTop="10dp"
+    android:paddingEnd="6dp"
+    android:paddingBottom="10dp">
+
+    <TextView
+        android:id="@+id/tv_track_index"
+        android:layout_width="24dp"
+        android:layout_height="wrap_content"
+        android:gravity="center"
+        android:textColor="@color/text_muted"
+        android:textSize="12sp"
+        android:textStyle="bold"
+        app:layout_constraintBottom_toBottomOf="parent"
+        app:layout_constraintStart_toStartOf="parent"
+        app:layout_constraintTop_toTopOf="parent"
+        tools:text="01" />
 
     <androidx.cardview.widget.CardView
         android:id="@+id/card_track_thumb"
         android:layout_width="48dp"
         android:layout_height="48dp"
-        app:cardCornerRadius="8dp"
+        android:layout_marginStart="6dp"
+        app:cardBackgroundColor="@color/bg_surface_elevated"
+        app:cardCornerRadius="10dp"
         app:cardElevation="0dp"
         app:layout_constraintBottom_toBottomOf="parent"
-        app:layout_constraintStart_toStartOf="parent"
+        app:layout_constraintStart_toEndOf="@id/tv_track_index"
         app:layout_constraintTop_toTopOf="parent">
 
         <ImageView
@@ -32,10 +49,10 @@
         android:layout_width="0dp"
         android:layout_height="wrap_content"
         android:layout_marginStart="12dp"
-        android:layout_marginEnd="8dp"
+        android:layout_marginEnd="6dp"
         android:orientation="vertical"
         app:layout_constraintBottom_toBottomOf="parent"
-        app:layout_constraintEnd_toStartOf="@id/tv_track_duration"
+        app:layout_constraintEnd_toStartOf="@id/frame_offline_status"
         app:layout_constraintStart_toEndOf="@id/card_track_thumb"
         app:layout_constraintTop_toTopOf="parent">
 
@@ -58,32 +75,60 @@
             android:ellipsize="end"
             android:maxLines="1"
             android:textColor="@color/text_secondary"
-            android:textSize="13sp"
+            android:textSize="12sp"
             tools:text="HyperNova • Electronic" />
     </LinearLayout>
+
+    <FrameLayout
+        android:id="@+id/frame_offline_status"
+        android:layout_width="34dp"
+        android:layout_height="34dp"
+        android:layout_marginEnd="4dp"
+        app:layout_constraintBottom_toBottomOf="parent"
+        app:layout_constraintEnd_toStartOf="@id/tv_track_duration"
+        app:layout_constraintTop_toTopOf="parent">
+
+        <ImageButton
+            android:id="@+id/btn_track_offline"
+            android:layout_width="match_parent"
+            android:layout_height="match_parent"
+            android:background="?attr/selectableItemBackgroundBorderless"
+            android:contentDescription="Setel Offline"
+            android:padding="6dp"
+            android:src="@drawable/ic_download"
+            app:tint="@color/text_muted" />
+
+        <ProgressBar
+            android:id="@+id/pb_track_downloading"
+            android:layout_width="20dp"
+            android:layout_height="20dp"
+            android:layout_gravity="center"
+            android:indeterminateTint="@color/brand_accent"
+            android:visibility="gone" />
+    </FrameLayout>
 
     <TextView
         android:id="@+id/tv_track_duration"
         android:layout_width="wrap_content"
         android:layout_height="wrap_content"
-        android:layout_marginEnd="6dp"
+        android:layout_marginEnd="4dp"
         android:textColor="@color/text_muted"
         android:textSize="12sp"
         app:layout_constraintBottom_toBottomOf="parent"
-        app:layout_constraintEnd_toStartOf="@id/btn_remove_track"
+        app:layout_constraintEnd_toStartOf="@id/btn_track_options"
         app:layout_constraintTop_toTopOf="parent"
         tools:text="3:08" />
 
     <ImageButton
-        android:id="@+id/btn_remove_track"
-        android:layout_width="38dp"
-        android:layout_height="38dp"
+        android:id="@+id/btn_track_options"
+        android:layout_width="34dp"
+        android:layout_height="34dp"
         android:background="?attr/selectableItemBackgroundBorderless"
-        android:contentDescription="Hapus dari Playlist"
-        android:src="@drawable/ic_delete"
+        android:contentDescription="Opsi Lagu"
+        android:src="@drawable/ic_more_vert"
         app:layout_constraintBottom_toBottomOf="parent"
         app:layout_constraintEnd_toEndOf="parent"
         app:layout_constraintTop_toTopOf="parent"
-        app:tint="@color/text_muted" />
+        app:tint="@color/text_secondary" />
 
 </androidx.constraintlayout.widget.ConstraintLayout>

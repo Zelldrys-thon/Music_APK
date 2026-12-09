@@ -9,12 +9,13 @@ import androidx.lifecycle.lifecycleScope
 import com.auralis.music.AuralisApplication
 import com.auralis.music.BuildConfig
 import com.auralis.music.core.update.UpdateCheckResult
+import com.auralis.music.core.update.UpdateManager
 import com.auralis.music.databinding.DialogAppUpdateBinding
-import com.google.android.material.bottomsheet.BottomSheetDialogFragment
+import com.auralis.music.ui.common.ZelloraBottomSheetDialogFragment
 import kotlinx.coroutines.launch
 import java.io.File
 
-class UpdateBottomSheetDialogFragment : BottomSheetDialogFragment() {
+class UpdateBottomSheetDialogFragment : ZelloraBottomSheetDialogFragment() {
 
     private var _binding: DialogAppUpdateBinding? = null
     private val binding get() = _binding!!
@@ -44,23 +45,6 @@ class UpdateBottomSheetDialogFragment : BottomSheetDialogFragment() {
 
         binding.tvCurrentVersionInfo.text = "Versi terpasang: v${BuildConfig.VERSION_NAME} (Code ${BuildConfig.VERSION_CODE})"
 
-        // Populate PAT if previously saved
-        val savedPat = updateManager.getCustomPat()
-        if (savedPat.isNotBlank()) {
-            binding.etUpdatePat.setText(savedPat)
-        }
-
-        binding.btnSaveAndValidatePat.setOnClickListener {
-            val typedPat = binding.etUpdatePat.text.toString().trim()
-            if (typedPat.isBlank()) {
-                Toast.makeText(requireContext(), "Masukkan GitHub PAT terlebih dahulu", Toast.LENGTH_SHORT).show()
-                return@setOnClickListener
-            }
-            updateManager.saveCustomPat(typedPat)
-            Toast.makeText(requireContext(), "PAT disimpan. Memvalidasi rilis...", Toast.LENGTH_SHORT).show()
-            checkUpdates(explicitPat = typedPat)
-        }
-
         binding.btnUpdateLater.setOnClickListener {
             dismiss()
         }
@@ -77,8 +61,7 @@ class UpdateBottomSheetDialogFragment : BottomSheetDialogFragment() {
                     startDownload(update)
                 }
                 else -> {
-                    val typedPat = binding.etUpdatePat.text.toString().trim()
-                    checkUpdates(explicitPat = typedPat.ifBlank { null })
+                    checkUpdates()
                 }
             }
         }
@@ -86,15 +69,16 @@ class UpdateBottomSheetDialogFragment : BottomSheetDialogFragment() {
         checkUpdates()
     }
 
-    private fun checkUpdates(explicitPat: String? = null) {
-        binding.tvUpdateStatusTitle.text = "Memeriksa GitHub Releases..."
-        binding.tvUpdateReleaseNotes.text = "Menghubungi repositori ${com.auralis.music.core.update.UpdateManager.REPO_OWNER}/${com.auralis.music.core.update.UpdateManager.REPO_NAME}..."
+    private fun checkUpdates() {
+        binding.tvUpdateStatusTitle.text = "Memeriksa Rilis GitHub..."
+        binding.tvUpdateReleaseNotes.text = "Mengambil info terbaru dari ${UpdateManager.REPO_URL}..."
         binding.tvUpdateApkSize.visibility = View.GONE
         binding.layoutDownloadProgress.visibility = View.GONE
         binding.btnActionUpdate.isEnabled = false
 
         lifecycleScope.launch {
-            val result = updateManager.checkForUpdates(explicitPat)
+            val result = updateManager.checkForUpdates()
+            if (_binding == null) return@launch
             binding.btnActionUpdate.isEnabled = true
 
             when (result) {
@@ -102,22 +86,26 @@ class UpdateBottomSheetDialogFragment : BottomSheetDialogFragment() {
                     availableUpdate = result
                     binding.tvUpdateStatusTitle.text = "Versi Baru Tersedia! (v${result.latestVersion})"
                     binding.tvUpdateReleaseNotes.text = result.releaseNotes
-                    binding.tvUpdateApkSize.visibility = View.VISIBLE
-                    val sizeMb = "%.1f".format(result.apkSize / (1024.0 * 1024.0))
-                    binding.tvUpdateApkSize.text = "Ukuran berkas: $sizeMb MB"
+                    if (result.apkSize > 0L) {
+                        binding.tvUpdateApkSize.visibility = View.VISIBLE
+                        val sizeMb = "%.1f".format(result.apkSize / (1024.0 * 1024.0))
+                        binding.tvUpdateApkSize.text = "Ukuran berkas: $sizeMb MB"
+                    } else {
+                        binding.tvUpdateApkSize.visibility = View.GONE
+                    }
                     binding.btnActionUpdate.text = "Perbarui Sekarang"
                 }
                 is UpdateCheckResult.UpToDate -> {
                     availableUpdate = null
                     binding.tvUpdateStatusTitle.text = "Aplikasi Sudah Versi Terbaru"
-                    binding.tvUpdateReleaseNotes.text = "Anda telah menggunakan versi terbaru Auralis (v${result.currentVersion}). Tidak ada pembaruan yang diperlukan."
+                    binding.tvUpdateReleaseNotes.text = "Anda telah menggunakan versi terbaru Zellora (v${result.currentVersion}) sesuai repositori ${UpdateManager.REPO_OWNER}/${UpdateManager.REPO_NAME}."
                     binding.tvUpdateApkSize.visibility = View.GONE
                     binding.btnActionUpdate.text = "Periksa Ulang"
                 }
                 is UpdateCheckResult.NoReleasesFound -> {
                     availableUpdate = null
                     binding.tvUpdateStatusTitle.text = "Belum Ada Rilis di GitHub"
-                    binding.tvUpdateReleaseNotes.text = "Repositori saat ini belum memiliki rilis di GitHub Releases. Versi aplikasi lokal Anda (v${BuildConfig.VERSION_NAME}) sudah optimal."
+                    binding.tvUpdateReleaseNotes.text = "Repositori saat ini belum memiliki rilis di GitHub Releases. Versi aplikasi lokal Anda (v${BuildConfig.VERSION_NAME}) sudah aktif."
                     binding.tvUpdateApkSize.visibility = View.GONE
                     binding.btnActionUpdate.text = "Periksa Ulang"
                 }
@@ -143,6 +131,7 @@ class UpdateBottomSheetDialogFragment : BottomSheetDialogFragment() {
                 version = update.latestVersion,
                 assetApiUrl = update.assetApiUrl
             ).collect { progress ->
+                if (_binding == null) return@collect
                 if (progress.error != null) {
                     binding.btnActionUpdate.isEnabled = true
                     binding.btnActionUpdate.text = "Coba Unduh Lagi"

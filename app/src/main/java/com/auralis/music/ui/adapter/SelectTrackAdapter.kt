@@ -24,7 +24,7 @@ class SelectTrackAdapter(
 
     override fun onBindViewHolder(holder: ViewHolder, position: Int) {
         val track = tracks[position]
-        holder.binding.tvTrackTitle.text = track.title
+        holder.binding.tvTrackTitle.text = track.displayTitle
         holder.binding.tvTrackArtist.text = "${track.artistName} • ${track.genre}"
         holder.binding.tvTrackDuration.text = track.formattedDuration
 

@@ -45,12 +45,13 @@ class PlaylistRepositoryImpl(
         return playlistDao.insertPlaylist(entity)
     }
 
-    override suspend fun updatePlaylist(playlistId: Long, title: String, description: String) {
+    override suspend fun updatePlaylist(playlistId: Long, title: String, description: String, coverImageUrl: String?) {
         playlistDao.getPlaylistById(playlistId)?.let { current ->
             playlistDao.updatePlaylist(
                 current.copy(
                     title = title,
                     description = description,
+                    coverImageUrl = coverImageUrl ?: current.coverImageUrl,
                     updatedAt = System.currentTimeMillis()
                 )
             )
@@ -91,6 +92,12 @@ class PlaylistRepositoryImpl(
 
     override suspend fun removeTrackFromPlaylist(playlistId: Long, trackId: String) {
         playlistDao.removeTrackFromPlaylist(playlistId, trackId)
+    }
+
+    override suspend fun reorderPlaylistTracks(playlistId: Long, orderedTracks: List<Track>) {
+        orderedTracks.forEachIndexed { index, track ->
+            playlistDao.updateTrackOrder(playlistId, track.id, index)
+        }
     }
 
     override fun getFavoriteTracks(): Flow<List<Track>> {

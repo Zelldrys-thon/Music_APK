@@ -13,10 +13,10 @@ import com.auralis.music.AuralisApplication
 import com.auralis.music.core.result.Resource
 import com.auralis.music.databinding.DialogSelectTrackBinding
 import com.auralis.music.ui.adapter.SelectTrackAdapter
-import com.google.android.material.bottomsheet.BottomSheetDialogFragment
+import com.auralis.music.ui.common.ZelloraBottomSheetDialogFragment
 import kotlinx.coroutines.launch
 
-class SelectTrackBottomSheet : BottomSheetDialogFragment() {
+class SelectTrackBottomSheet : ZelloraBottomSheetDialogFragment() {
 
     private var _binding: DialogSelectTrackBinding? = null
     private val binding get() = _binding!!
@@ -49,9 +49,10 @@ class SelectTrackBottomSheet : BottomSheetDialogFragment() {
                         binding.rvSelectTracks.adapter = SelectTrackAdapter(resource.data) { chosenTrack ->
                             viewLifecycleOwner.lifecycleScope.launch {
                                 container.playlistRepository.addTrackToPlaylist(targetPlaylistId, chosenTrack)
+                                container.offlineTrackManager.enqueueDownload(chosenTrack)
                                 Toast.makeText(
                                     requireContext(),
-                                    "\"${chosenTrack.title}\" ditambahkan",
+                                    "\"${chosenTrack.title}\" ditambahkan & disetel offline",
                                     Toast.LENGTH_SHORT
                                 ).show()
                                 dismiss()

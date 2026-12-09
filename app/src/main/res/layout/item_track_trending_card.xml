@@ -1,72 +1,70 @@
 <?xml version="1.0" encoding="utf-8"?>
-<androidx.cardview.widget.CardView xmlns:android="http://schemas.android.com/apk/res/android"
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:app="http://schemas.android.com/apk/res-auto"
     xmlns:tools="http://schemas.android.com/tools"
     android:id="@+id/card_trending_item"
-    android:layout_width="150dp"
+    android:layout_width="292dp"
     android:layout_height="wrap_content"
-    android:layout_marginEnd="14dp"
+    android:layout_marginEnd="12dp"
     android:layout_marginBottom="4dp"
-    app:cardBackgroundColor="@color/bg_surface"
-    app:cardCornerRadius="14dp"
-    app:cardElevation="3dp">
+    android:background="@drawable/bg_glass_card"
+    android:gravity="center_vertical"
+    android:orientation="horizontal"
+    android:padding="10dp">
 
-    <androidx.constraintlayout.widget.ConstraintLayout
-        android:layout_width="match_parent"
-        android:layout_height="wrap_content"
-        android:padding="8dp">
+    <androidx.cardview.widget.CardView
+        android:layout_width="54dp"
+        android:layout_height="54dp"
+        app:cardBackgroundColor="@color/bg_surface_elevated"
+        app:cardCornerRadius="12dp"
+        app:cardElevation="0dp">
 
         <ImageView
             android:id="@+id/iv_trending_cover"
-            android:layout_width="0dp"
-            android:layout_height="134dp"
+            android:layout_width="match_parent"
+            android:layout_height="match_parent"
             android:scaleType="centerCrop"
-            android:src="@drawable/ic_music_note"
-            app:layout_constraintEnd_toEndOf="parent"
-            app:layout_constraintStart_toStartOf="parent"
-            app:layout_constraintTop_toTopOf="parent" />
+            android:src="@drawable/ic_music_note" />
+    </androidx.cardview.widget.CardView>
 
-        <ImageView
-            android:id="@+id/btn_trending_play"
-            android:layout_width="36dp"
-            android:layout_height="36dp"
-            android:layout_marginEnd="6dp"
-            android:layout_marginBottom="6dp"
-            android:background="@drawable/bg_player_circle"
-            android:padding="8dp"
-            android:src="@drawable/ic_play"
-            app:layout_constraintBottom_toBottomOf="@id/iv_trending_cover"
-            app:layout_constraintEnd_toEndOf="@id/iv_trending_cover"
-            app:tint="@color/black" />
+    <LinearLayout
+        android:layout_width="0dp"
+        android:layout_height="wrap_content"
+        android:layout_marginStart="12dp"
+        android:layout_marginEnd="8dp"
+        android:layout_weight="1"
+        android:orientation="vertical">
 
         <TextView
             android:id="@+id/tv_trending_title"
-            android:layout_width="0dp"
+            android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:layout_marginTop="8dp"
             android:ellipsize="end"
             android:maxLines="1"
             android:textColor="@color/text_primary"
             android:textSize="14sp"
             android:textStyle="bold"
-            app:layout_constraintEnd_toEndOf="parent"
-            app:layout_constraintStart_toStartOf="parent"
-            app:layout_constraintTop_toBottomOf="@id/iv_trending_cover"
-            tools:text="Cyber City Neon" />
+            tools:text="Midnight Echo" />
 
         <TextView
             android:id="@+id/tv_trending_artist"
-            android:layout_width="0dp"
+            android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:layout_marginTop="2dp"
             android:ellipsize="end"
             android:maxLines="1"
             android:textColor="@color/text_secondary"
             android:textSize="12sp"
-            app:layout_constraintEnd_toEndOf="parent"
-            app:layout_constraintStart_toStartOf="parent"
-            app:layout_constraintTop_toBottomOf="@id/tv_trending_title"
-            tools:text="RetroGrid" />
+            tools:text="Neon Pulse" />
+    </LinearLayout>
 
-    </androidx.constraintlayout.widget.ConstraintLayout>
-</androidx.cardview.widget.CardView>
+    <ImageView
+        android:id="@+id/btn_trending_play"
+        android:layout_width="36dp"
+        android:layout_height="36dp"
+        android:background="@drawable/bg_player_circle"
+        android:padding="8dp"
+        android:src="@drawable/ic_play"
+        app:tint="@color/white" />
+
+</LinearLayout>

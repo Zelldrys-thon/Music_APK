@@ -6,6 +6,7 @@ import androidx.core.content.ContextCompat
 import androidx.recyclerview.widget.RecyclerView
 import com.auralis.music.R
 import com.auralis.music.databinding.ItemCategoryChipBinding
+import com.auralis.music.ui.common.GlassGlintEffect
 
 class CategoryChipAdapter(
     private val categories: List<String>,
@@ -40,11 +41,13 @@ class CategoryChipAdapter(
 
             if (isSelected) {
                 binding.tvCategoryName.setBackgroundResource(R.drawable.bg_chip_selected)
-                binding.tvCategoryName.setTextColor(ContextCompat.getColor(context, R.color.black))
+                binding.tvCategoryName.setTextColor(ContextCompat.getColor(context, R.color.white))
             } else {
                 binding.tvCategoryName.setBackgroundResource(R.drawable.bg_chip_unselected)
                 binding.tvCategoryName.setTextColor(ContextCompat.getColor(context, R.color.chip_text_inactive))
             }
+
+            GlassGlintEffect.attachToView(binding.tvCategoryName)
 
             binding.root.setOnClickListener {
                 val previousIndex = selectedIndex

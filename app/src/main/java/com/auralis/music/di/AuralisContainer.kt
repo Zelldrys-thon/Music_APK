@@ -101,18 +101,35 @@ class AuralisContainer(private val context: Context) {
         com.auralis.music.core.update.UpdateManager(context, gitHubApiService, okHttpClient)
     }
 
-    // YouTube Music Native Client & Playback Provider
-    val youTubeMusicClient: com.auralis.music.data.source.remote.ytm.YouTubeMusicClient by lazy {
-        com.auralis.music.data.source.remote.ytm.YouTubeMusicClient(okHttpClient)
+    // Modular Music Provider (NewPipeExtractor)
+    val musicProvider: com.auralis.music.data.provider.MusicProvider by lazy {
+        com.auralis.music.data.provider.NewPipeMusicProvider(okHttpClient)
+    }
+
+    // Fallback Music Provider & Resolver (Scrapr Spotify)
+    val spotifyScraprProvider: com.auralis.music.data.provider.SpotifyScraprProvider by lazy {
+        com.auralis.music.data.provider.SpotifyScraprProvider(okHttpClient)
+    }
+
+    val offlineTrackManager: com.auralis.music.data.offline.OfflineTrackManager by lazy {
+        com.auralis.music.data.offline.OfflineTrackManager(context, okHttpClient, musicProvider)
     }
 
     val playbackProvider: com.auralis.music.player.PlaybackProvider by lazy {
-        com.auralis.music.player.DefaultPlaybackProvider()
+        com.auralis.music.player.DefaultPlaybackProvider(musicProvider, offlineTrackManager)
     }
 
     // Repositories
     val historyRepository: HistoryRepository by lazy {
-        HistoryRepositoryImpl(database.historyDao())
+        HistoryRepositoryImpl(database.historyDao(), context)
+    }
+
+    val searchHistoryStore: com.auralis.music.data.repository.SearchHistoryStore by lazy {
+        com.auralis.music.data.repository.SearchHistoryStore(context)
+    }
+
+    val lyricsRepository: com.auralis.music.data.repository.LyricsRepository by lazy {
+        com.auralis.music.data.repository.LyricsRepository(okHttpClient)
     }
 
     val playlistRepository: PlaylistRepository by lazy {
@@ -120,10 +137,24 @@ class AuralisContainer(private val context: Context) {
     }
 
     val musicRepository: MusicRepository by lazy {
-        com.auralis.music.data.repository.YouTubeMusicRepositoryImpl(
-            youTubeMusicClient = youTubeMusicClient,
-            favoriteDao = database.favoriteDao()
+        com.auralis.music.data.repository.ProviderMusicRepositoryImpl(
+            musicProvider = musicProvider,
+            favoriteDao = database.favoriteDao(),
+            fallbackProvider = spotifyScraprProvider
         )
+    }
+
+    // Shared Beranda tracks snapshot for instant Poster Live card picker
+    val cachedBerandaTracks = kotlinx.coroutines.flow.MutableStateFlow<List<com.auralis.music.core.model.Track>>(emptyList())
+
+    // VIP & Payment Manager
+    val vipManager: com.auralis.music.vip.VipManager by lazy {
+        com.auralis.music.vip.VipManager(context, okHttpClient, json)
+    }
+
+    // App Theme Manager (VIP Custom Themes)
+    val appThemeManager: com.auralis.music.ui.common.AppThemeManager by lazy {
+        com.auralis.music.ui.common.AppThemeManager(context)
     }
 
     // Global Music Player

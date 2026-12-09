@@ -33,7 +33,7 @@ class TrendingTrackAdapter(
     ) : RecyclerView.ViewHolder(binding.root) {
 
         fun bind(track: Track) {
-            binding.tvTrendingTitle.text = track.title
+            binding.tvTrendingTitle.text = track.displayTitle
             binding.tvTrendingArtist.text = track.artistName
 
             binding.ivTrendingCover.load(track.coverImageUrl) {

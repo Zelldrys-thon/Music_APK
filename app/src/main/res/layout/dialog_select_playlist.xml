@@ -22,14 +22,25 @@
         android:layout_height="wrap_content"
         android:layout_marginTop="2dp"
         android:text="Pilih playlist tujuan:"
-        android:textColor="@color/brand_primary"
+        android:textColor="@color/brand_accent"
         android:textSize="13sp" />
+
+    <com.google.android.material.checkbox.MaterialCheckBox
+        android:id="@+id/cb_save_offline"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="8dp"
+        android:checked="true"
+        android:text="Setel offline otomatis (simpan audio ke perangkat)"
+        android:textColor="@color/text_secondary"
+        android:textSize="13sp"
+        app:buttonTint="@color/brand_primary" />
 
     <androidx.recyclerview.widget.RecyclerView
         android:id="@+id/rv_select_playlists"
         android:layout_width="match_parent"
         android:layout_height="0dp"
-        android:layout_marginTop="16dp"
+        android:layout_marginTop="10dp"
         android:layout_weight="1"
         app:layoutManager="androidx.recyclerview.widget.LinearLayoutManager" />
 

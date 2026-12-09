@@ -1,0 +1,62 @@
+<?xml version="1.0" encoding="utf-8"?>
+<layer-list xmlns:android="http://schemas.android.com/apk/res/android">
+    <!-- Base deep indigo-violet gradient -->
+    <item>
+        <shape android:shape="rectangle">
+            <gradient
+                android:angle="135"
+                android:centerColor="#1A153A"
+                android:endColor="#0F1B33"
+                android:startColor="#261447"
+                android:type="linear" />
+        </shape>
+    </item>
+    <!-- Top-left violet glow -->
+    <item>
+        <shape android:shape="rectangle">
+            <gradient
+                android:centerX="0.14"
+                android:centerY="0.08"
+                android:endColor="#001A153A"
+                android:gradientRadius="360dp"
+                android:startColor="#706D28D9"
+                android:type="radial" />
+        </shape>
+    </item>
+    <!-- Mid-right warm coral-peach glow (like Image 1 & 2) -->
+    <item>
+        <shape android:shape="rectangle">
+            <gradient
+                android:centerX="0.88"
+                android:centerY="0.34"
+                android:endColor="#001A153A"
+                android:gradientRadius="340dp"
+                android:startColor="#78E87964"
+                android:type="radial" />
+        </shape>
+    </item>
+    <!-- Lower-left magenta-rose glow -->
+    <item>
+        <shape android:shape="rectangle">
+            <gradient
+                android:centerX="0.16"
+                android:centerY="0.62"
+                android:endColor="#001A153A"
+                android:gradientRadius="300dp"
+                android:startColor="#55A855F7"
+                android:type="radial" />
+        </shape>
+    </item>
+    <!-- Bottom ocean cyan-blue glow -->
+    <item>
+        <shape android:shape="rectangle">
+            <gradient
+                android:centerX="0.72"
+                android:centerY="0.88"
+                android:endColor="#000F1B33"
+                android:gradientRadius="340dp"
+                android:startColor="#680284C7"
+                android:type="radial" />
+        </shape>
+    </item>
+</layer-list>

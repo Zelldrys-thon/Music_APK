@@ -12,10 +12,10 @@ import androidx.recyclerview.widget.LinearLayoutManager
 import com.auralis.music.AuralisApplication
 import com.auralis.music.databinding.DialogQueueMusicBinding
 import com.auralis.music.ui.adapter.SelectTrackAdapter
-import com.google.android.material.bottomsheet.BottomSheetDialogFragment
+import com.auralis.music.ui.common.ZelloraBottomSheetDialogFragment
 import kotlinx.coroutines.launch
 
-class QueueBottomSheetDialogFragment : BottomSheetDialogFragment() {
+class QueueBottomSheetDialogFragment : ZelloraBottomSheetDialogFragment() {
 
     private var _binding: DialogQueueMusicBinding? = null
     private val binding get() = _binding!!

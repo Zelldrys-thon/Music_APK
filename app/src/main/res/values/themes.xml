@@ -14,10 +14,20 @@
     <style name="Theme.Auralis.BottomSheetDialog" parent="Theme.Design.Light.BottomSheetDialog">
         <item name="bottomSheetStyle">@style/Theme.Auralis.BottomSheetModal</item>
         <item name="android:windowIsFloating">false</item>
+        <item name="android:windowAnimationStyle">@null</item>
         <item name="android:navigationBarColor">@color/bg_sheet</item>
     </style>
 
     <style name="Theme.Auralis.BottomSheetModal" parent="Widget.Design.BottomSheet.Modal">
         <item name="android:background">@drawable/bg_sheet_rounded</item>
+    </style>
+
+    <style name="ZelloraDialogWindowAnimation">
+        <item name="android:windowEnterAnimation">@anim/dialog_enter</item>
+        <item name="android:windowExitAnimation">@anim/dialog_exit</item>
+    </style>
+
+    <style name="Theme.Auralis.AlertDialog" parent="Theme.MaterialComponents.DayNight.Dialog.Alert">
+        <item name="android:windowAnimationStyle">@style/ZelloraDialogWindowAnimation</item>
     </style>
 </resources>

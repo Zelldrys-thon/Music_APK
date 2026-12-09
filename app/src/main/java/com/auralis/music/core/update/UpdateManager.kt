@@ -2,7 +2,6 @@ package com.auralis.music.core.update
 
 import android.content.Context
 import android.content.Intent
-import android.content.SharedPreferences
 import androidx.core.content.FileProvider
 import com.auralis.music.BuildConfig
 import com.auralis.music.data.source.remote.api.GitHubApiService
@@ -21,119 +20,189 @@ class UpdateManager(
     private val gitHubApiService: GitHubApiService,
     private val okHttpClient: OkHttpClient
 ) {
-    private val prefs: SharedPreferences =
-        context.getSharedPreferences("auralis_update_prefs", Context.MODE_PRIVATE)
-
     companion object {
         const val REPO_OWNER = "Zelldrys-thon"
         const val REPO_NAME = "Music_APK"
-        private const val KEY_CUSTOM_PAT = "custom_github_pat"
+        const val REPO_URL = "https://github.com/$REPO_OWNER/$REPO_NAME"
 
-        fun formatAuthHeader(rawPat: String): String? {
-            val clean = rawPat.trim()
-            if (clean.isBlank()) return null
-            return if (clean.startsWith("Bearer ", ignoreCase = true) || clean.startsWith("token ", ignoreCase = true)) {
-                clean
-            } else {
-                "Bearer $clean"
+        private val APK_HREF_REGEX = Regex(
+            """href="(/$REPO_OWNER/$REPO_NAME/releases/download/[^"]+\.apk)""""
+        )
+
+        fun normalizeVersionTag(rawTag: String): String {
+            return rawTag.trim()
+                .removePrefix("v")
+                .removePrefix("V")
+                .trim()
+        }
+
+        fun extractApkPathFromHtml(html: String): String? {
+            return APK_HREF_REGEX.find(html)?.groupValues?.getOrNull(1)
+        }
+
+        fun isNewerVersion(current: String, remote: String): Boolean {
+            return try {
+                val currentParts = normalizeVersionTag(current)
+                    .split(".")
+                    .map { it.filter { char -> char.isDigit() }.toIntOrNull() ?: 0 }
+                val remoteParts = normalizeVersionTag(remote)
+                    .split(".")
+                    .map { it.filter { char -> char.isDigit() }.toIntOrNull() ?: 0 }
+
+                val maxParts = maxOf(currentParts.size, remoteParts.size)
+                for (i in 0 until maxParts) {
+                    val c = currentParts.getOrElse(i) { 0 }
+                    val r = remoteParts.getOrElse(i) { 0 }
+                    if (r > c) return true
+                    if (r < c) return false
+                }
+                false
+            } catch (_: Exception) {
+                normalizeVersionTag(remote) != normalizeVersionTag(current)
             }
         }
     }
 
-    fun getCustomPat(): String {
-        return prefs.getString(KEY_CUSTOM_PAT, "") ?: ""
-    }
+    suspend fun checkForUpdates(): UpdateCheckResult = withContext(Dispatchers.IO) {
+        val currentVersion = normalizeVersionTag(BuildConfig.VERSION_NAME)
 
-    fun saveCustomPat(pat: String) {
-        prefs.edit().putString(KEY_CUSTOM_PAT, pat.trim()).apply()
-    }
+        // Primary: fetch public GitHub release web redirect directly (no PAT, no API rate limit)
+        val webResult = checkViaPublicGitHubWeb(currentVersion)
+        if (webResult != null) return@withContext webResult
 
-    suspend fun checkForUpdates(explicitPat: String? = null): UpdateCheckResult = withContext(Dispatchers.IO) {
+        // Fallback: public GitHub REST API without PAT
         try {
-            val activePat = explicitPat?.trim() ?: getCustomPat()
-            val authHeader = formatAuthHeader(activePat)
-
             val release = gitHubApiService.getLatestRelease(
                 owner = REPO_OWNER,
                 repo = REPO_NAME,
-                authHeader = authHeader
+                authHeader = null
             )
 
-            // If an explicit PAT was verified successfully, persist it
-            if (explicitPat != null && explicitPat.isNotBlank()) {
-                saveCustomPat(explicitPat)
+            val remoteTag = normalizeVersionTag(release.tagName)
+            if (!isNewerVersion(currentVersion, remoteTag)) {
+                return@withContext UpdateCheckResult.UpToDate(currentVersion)
             }
 
-            val remoteTag = release.tagName.removePrefix("v").trim()
-            val currentVersion = BuildConfig.VERSION_NAME.removePrefix("v").trim()
+            val apkAsset = release.assets.firstOrNull { it.name.endsWith(".apk", ignoreCase = true) }
+                ?: release.assets.firstOrNull()
 
-            if (isNewerVersion(currentVersion, remoteTag)) {
-                val apkAsset = release.assets.firstOrNull { it.name.endsWith(".apk", ignoreCase = true) }
-                    ?: release.assets.firstOrNull()
-
-                if (apkAsset != null && (apkAsset.browserDownloadUrl.isNotBlank() || apkAsset.url.isNotBlank())) {
-                    UpdateCheckResult.UpdateAvailable(
-                        latestVersion = remoteTag,
-                        currentVersion = currentVersion,
-                        releaseName = release.name.ifBlank { "Auralis $remoteTag" },
-                        releaseNotes = release.body.ifBlank { "Pembaruan stabilitas dan peningkatan fitur." },
-                        apkDownloadUrl = apkAsset.browserDownloadUrl,
-                        apkSize = apkAsset.size,
-                        assetApiUrl = apkAsset.url
-                    )
-                } else {
-                    UpdateCheckResult.Error("Versi $remoteTag ditemukan, tetapi file APK belum terlampir di Release.")
-                }
+            if (apkAsset != null && apkAsset.browserDownloadUrl.isNotBlank()) {
+                UpdateCheckResult.UpdateAvailable(
+                    latestVersion = remoteTag,
+                    currentVersion = currentVersion,
+                    releaseName = release.name.ifBlank { "Zellora $remoteTag" },
+                    releaseNotes = release.body.ifBlank { "Pembaruan terbaru dari repositori $REPO_OWNER/$REPO_NAME." },
+                    apkDownloadUrl = apkAsset.browserDownloadUrl,
+                    apkSize = apkAsset.size,
+                    assetApiUrl = ""
+                )
             } else {
-                UpdateCheckResult.UpToDate(currentVersion)
+                UpdateCheckResult.Error("Versi $remoteTag ditemukan, tetapi file APK belum tersedia di Release.")
             }
         } catch (e: retrofit2.HttpException) {
-            val activePat = explicitPat?.trim() ?: getCustomPat()
-            if (e.code() == 404) {
-                if (activePat.isBlank()) {
-                    UpdateCheckResult.Error("Repositori ini privat atau rilis belum ada. Masukkan Personal Access Token (PAT) GitHub untuk memvalidasi.")
-                } else {
-                    UpdateCheckResult.NoReleasesFound
-                }
-            } else if (e.code() == 401 || e.code() == 403) {
-                UpdateCheckResult.Error("Akses GitHub ditolak (${e.code()}). Periksa apakah GitHub PAT Anda valid dan memiliki izin 'repo'.")
-            } else {
-                UpdateCheckResult.Error("Gagal memeriksa rilis: HTTP ${e.code()}")
+            when (e.code()) {
+                404 -> UpdateCheckResult.NoReleasesFound
+                else -> UpdateCheckResult.Error("Gagal memeriksa rilis: HTTP ${e.code()}")
             }
         } catch (e: Exception) {
             UpdateCheckResult.Error("Koneksi gagal: ${e.localizedMessage ?: "Periksa jaringan internet"}")
         }
     }
 
+    private fun checkViaPublicGitHubWeb(currentVersion: String): UpdateCheckResult? {
+        return try {
+            val latestRequest = Request.Builder()
+                .url("$REPO_URL/releases/latest")
+                .header("User-Agent", "Zellora-Android/$currentVersion")
+                .build()
+
+            val finalUrl = okHttpClient.newCall(latestRequest).execute().use { response ->
+                if (!response.isSuccessful) return null
+                response.request.url.toString()
+            }
+
+            if (!finalUrl.contains("/releases/tag/")) {
+                return UpdateCheckResult.NoReleasesFound
+            }
+
+            val rawTag = finalUrl.substringAfter("/releases/tag/")
+                .substringBefore("?")
+                .substringBefore("#")
+                .trim()
+            if (rawTag.isBlank()) return null
+
+            val remoteVersion = normalizeVersionTag(rawTag)
+            if (!isNewerVersion(currentVersion, remoteVersion)) {
+                return UpdateCheckResult.UpToDate(currentVersion)
+            }
+
+            val assetsRequest = Request.Builder()
+                .url("$REPO_URL/releases/expanded_assets/$rawTag")
+                .header("User-Agent", "Zellora-Android/$currentVersion")
+                .build()
+
+            val assetsHtml = okHttpClient.newCall(assetsRequest).execute().use { response ->
+                if (response.isSuccessful) response.body?.string().orEmpty() else ""
+            }
+
+            val relativeApkPath = extractApkPathFromHtml(assetsHtml)
+            val downloadUrl = if (!relativeApkPath.isNullOrBlank()) {
+                "https://github.com$relativeApkPath"
+            } else {
+                "$REPO_URL/releases/download/$rawTag/Zellora.apk"
+            }
+
+            val apkSize = fetchContentLength(downloadUrl)
+
+            UpdateCheckResult.UpdateAvailable(
+                latestVersion = remoteVersion,
+                currentVersion = currentVersion,
+                releaseName = "Zellora $rawTag",
+                releaseNotes = "Pembaruan otomatis tersedia dari $REPO_URL (rilis $rawTag).",
+                apkDownloadUrl = downloadUrl,
+                apkSize = apkSize,
+                assetApiUrl = ""
+            )
+        } catch (_: Exception) {
+            null
+        }
+    }
+
+    private fun fetchContentLength(url: String): Long {
+        return try {
+            val headRequest = Request.Builder()
+                .url(url)
+                .head()
+                .header("User-Agent", "Zellora-Android")
+                .build()
+            okHttpClient.newCall(headRequest).execute().use { response ->
+                response.header("Content-Length")?.toLongOrNull() ?: 0L
+            }
+        } catch (_: Exception) {
+            0L
+        }
+    }
+
     fun downloadAndInstallApk(
         downloadUrl: String,
         version: String,
-        assetApiUrl: String = ""
+        @Suppress("UNUSED_PARAMETER") assetApiUrl: String = ""
     ): Flow<DownloadProgress> = flow {
         emit(DownloadProgress(percent = 0))
 
         val targetDir = File(context.getExternalFilesDir(null), "Download").apply { mkdirs() }
-        val apkFile = File(targetDir, "auralis_v$version.apk")
+        val apkFile = File(targetDir, "zellora_v$version.apk")
 
         if (apkFile.exists()) {
             apkFile.delete()
         }
 
-        val userPat = getCustomPat()
-        val authHeader = formatAuthHeader(userPat)
+        val request = Request.Builder()
+            .url(downloadUrl)
+            .header("User-Agent", "Zellora-Android")
+            .build()
 
-        // For private repositories, download via GitHub API asset URL with application/octet-stream
-        val targetUrl = if (userPat.isNotBlank() && assetApiUrl.isNotBlank()) assetApiUrl else downloadUrl
-        val requestBuilder = Request.Builder().url(targetUrl)
-
-        if (userPat.isNotBlank()) {
-            authHeader?.let { requestBuilder.addHeader("Authorization", it) }
-            if (assetApiUrl.isNotBlank()) {
-                requestBuilder.addHeader("Accept", "application/octet-stream")
-            }
-        }
-
-        val response = okHttpClient.newCall(requestBuilder.build()).execute()
+        val response = okHttpClient.newCall(request).execute()
         if (!response.isSuccessful) {
             emit(DownloadProgress(error = "Gagal mengunduh APK: HTTP ${response.code}"))
             return@flow
@@ -182,20 +251,6 @@ class UpdateManager(
     }
 
     fun isNewerVersion(current: String, remote: String): Boolean {
-        try {
-            val currentParts = current.split(".").map { it.filter { char -> char.isDigit() }.toIntOrNull() ?: 0 }
-            val remoteParts = remote.split(".").map { it.filter { char -> char.isDigit() }.toIntOrNull() ?: 0 }
-
-            val maxParts = maxOf(currentParts.size, remoteParts.size)
-            for (i in 0 until maxParts) {
-                val c = currentParts.getOrElse(i) { 0 }
-                val r = remoteParts.getOrElse(i) { 0 }
-                if (r > c) return true
-                if (r < c) return false
-            }
-        } catch (_: Exception) {
-            return remote != current
-        }
-        return false
+        return Companion.isNewerVersion(current, remote)
     }
 }

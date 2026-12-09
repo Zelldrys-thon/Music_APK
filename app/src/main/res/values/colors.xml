@@ -1,36 +1,53 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <!-- Distinctive Auralis Aurora & Obsidian Palette -->
-    <color name="brand_primary">#00E599</color>
-    <color name="brand_primary_dark">#00B377</color>
-    <color name="brand_secondary">#00C4FF</color>
-    <color name="brand_accent">#00F2A5</color>
-    <color name="brand_heart">#FF4365</color>
+    <!-- Zellora Midnight Glassmorphism Palette (Violet / Magenta / Cyan) -->
+    <color name="brand_primary">#8B5CF6</color>
+    <color name="brand_primary_dark">#6D28D9</color>
+    <color name="brand_primary_soft">#338B5CF6</color>
+    <color name="brand_secondary">#EC4899</color>
+    <color name="brand_secondary_soft">#26EC4899</color>
+    <color name="brand_cyan">#06B6D4</color>
+    <color name="brand_accent">#A78BFA</color>
+    <color name="brand_heart">#EC4899</color>
 
-    <!-- Deep Modern Dark Backgrounds -->
-    <color name="bg_main">#0B0E14</color>
-    <color name="bg_surface">#121722</color>
-    <color name="bg_surface_elevated">#1A2130</color>
-    <color name="bg_surface_highlight">#232D40</color>
-    <color name="bg_miniplayer">#161E2C</color>
-    <color name="bg_sheet">#0F141F</color>
+    <!-- Deep Midnight Obsidian Backgrounds -->
+    <color name="bg_main">#090910</color>
+    <color name="bg_surface">#141222</color>
+    <color name="bg_surface_elevated">#1D1A30</color>
+    <color name="bg_surface_highlight">#282342</color>
+    <color name="bg_miniplayer">#BF181528</color>
+    <color name="bg_sheet">#F20E0D18</color>
+
+    <!-- Frosted Glassmorphism Surfaces & Specular Borders -->
+    <color name="glass_surface">#661C192D</color>
+    <color name="glass_surface_light">#8025213B</color>
+    <color name="glass_surface_dark">#B3110F1D</color>
+    <color name="glass_overlay">#D9151324</color>
+    <color name="glass_reflection_top">#38FFFFFF</color>
+    <color name="glass_reflection_bottom">#10FFFFFF</color>
+    <color name="border_glass">#38FFFFFF</color>
+    <color name="border_glass_subtle">#20FFFFFF</color>
+    <color name="border_glass_active">#808B5CF6</color>
 
     <!-- Typography -->
     <color name="text_primary">#FFFFFF</color>
-    <color name="text_secondary">#9DAEC7</color>
-    <color name="text_muted">#62738D</color>
+    <color name="text_secondary">#DDE3F2</color>
+    <color name="text_muted">#AEBAD4</color>
 
     <!-- Borders & Elements -->
-    <color name="divider">#1F293B</color>
-    <color name="border_glass">#2E3C54</color>
-    <color name="chip_bg_active">#00E599</color>
-    <color name="chip_bg_inactive">#161C27</color>
-    <color name="chip_text_inactive">#8C9DB5</color>
+    <color name="divider">#2EFFFFFF</color>
+    <color name="chip_bg_active">#8B5CF6</color>
+    <color name="chip_bg_inactive">#33FFFFFF</color>
+    <color name="chip_text_inactive">#EEF2FF</color>
 
     <!-- Player Progress & Controls -->
-    <color name="player_progress">#00E599</color>
-    <color name="player_progress_bg">#253144</color>
-    <color name="player_icon_inactive">#73849F</color>
+    <color name="player_progress">#8B5CF6</color>
+    <color name="player_progress_bg">#2EFFFFFF</color>
+    <color name="player_icon_inactive">#7D7996</color>
+
+    <!-- Skeleton -->
+    <color name="skeleton_base">#331E1A33</color>
+    <color name="skeleton_highlight">#4D2C264A</color>
 
     <color name="black">#000000</color>
     <color name="white">#FFFFFF</color>

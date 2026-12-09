@@ -5,13 +5,13 @@
     android:id="@+id/detail_root"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
-    android:background="@color/bg_main">
+    android:background="@android:color/transparent">
 
     <com.google.android.material.appbar.AppBarLayout
         android:id="@+id/app_bar_detail"
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
-        android:background="@color/bg_main"
+        android:background="@android:color/transparent"
         app:elevation="0dp">
 
         <com.google.android.material.appbar.CollapsingToolbarLayout
@@ -87,12 +87,19 @@
                         android:layout_height="44dp"
                         android:layout_weight="1"
                         android:backgroundTint="@color/brand_primary"
+                        android:ellipsize="end"
+                        android:maxLines="1"
+                        android:paddingStart="12dp"
+                        android:paddingEnd="12dp"
                         android:text="Putar Semua"
-                        android:textColor="@color/black"
+                        android:textColor="@color/white"
+                        android:textSize="12sp"
                         android:textStyle="bold"
                         app:cornerRadius="22dp"
                         app:icon="@drawable/ic_play"
-                        app:iconTint="@color/black" />
+                        app:iconPadding="6dp"
+                        app:iconSize="18dp"
+                        app:iconTint="@color/white" />
 
                     <Space
                         android:layout_width="8dp"
@@ -113,6 +120,26 @@
                         app:iconGravity="textStart"
                         app:iconPadding="0dp"
                         app:iconTint="@color/text_primary" />
+
+                    <Space
+                        android:layout_width="8dp"
+                        android:layout_height="wrap_content" />
+
+                    <com.google.android.material.button.MaterialButton
+                        android:id="@+id/btn_offline_playlist"
+                        android:layout_width="44dp"
+                        android:layout_height="44dp"
+                        android:backgroundTint="@color/bg_surface_elevated"
+                        android:contentDescription="Setel Semua Offline"
+                        android:insetLeft="0dp"
+                        android:insetTop="0dp"
+                        android:insetRight="0dp"
+                        android:insetBottom="0dp"
+                        app:cornerRadius="22dp"
+                        app:icon="@drawable/ic_download"
+                        app:iconGravity="textStart"
+                        app:iconPadding="0dp"
+                        app:iconTint="@color/brand_accent" />
 
                     <Space
                         android:layout_width="8dp"
@@ -168,7 +195,7 @@
             android:clipToPadding="false"
             android:paddingStart="12dp"
             android:paddingEnd="12dp"
-            android:paddingBottom="80dp"
+            android:paddingBottom="156dp"
             app:layoutManager="androidx.recyclerview.widget.LinearLayoutManager" />
 
         <!-- Empty Tracks in Playlist View -->

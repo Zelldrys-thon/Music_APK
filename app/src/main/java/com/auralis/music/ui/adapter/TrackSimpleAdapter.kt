@@ -32,7 +32,7 @@ class TrackSimpleAdapter(
     ) : RecyclerView.ViewHolder(binding.root) {
 
         fun bind(track: Track) {
-            binding.tvTrackTitle.text = track.title
+            binding.tvTrackTitle.text = track.displayTitle
             binding.tvTrackArtist.text = "${track.artistName} • ${track.genre}"
             binding.tvTrackDuration.text = track.formattedDuration
 
