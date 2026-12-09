@@ -48,10 +48,10 @@ class VipPackageAdapter(
     inner class Holder(private val binding: ItemVipPackageBinding) : RecyclerView.ViewHolder(binding.root) {
         fun bind(pkg: VipPackage, isSelected: Boolean) {
             binding.tvPkgName.text = pkg.name
-            val durationLabel = if (pkg.isLifetime) "Selamanya" else "${pkg.durationDays} Hari"
-            val statusLabel = if (pkg.active) "Aktif" else "Nonaktif"
-            binding.tvPkgDuration.text = "Durasi: $durationLabel • Status: $statusLabel"
+            val durationLabel = if (pkg.isLifetime) "Akses Permanen" else "Masa aktif ${pkg.durationDays} Hari"
+            binding.tvPkgDuration.text = durationLabel
             binding.tvPkgPrice.text = formatRupiah(pkg.price)
+            binding.viewPkgSelectedDot.visibility = if (isSelected) View.VISIBLE else View.INVISIBLE
 
             if (pkg.badge.isNotBlank()) {
                 binding.tvPkgBadge.visibility = View.VISIBLE
@@ -60,7 +60,6 @@ class VipPackageAdapter(
                 binding.tvPkgBadge.visibility = View.GONE
             }
 
-            binding.tvPkgBenefits.text = pkg.benefits.joinToString("\n") { "• $it" }
             binding.root.setBackgroundResource(
                 if (isSelected) R.drawable.bg_card_aurora else R.drawable.bg_glass_card
             )
