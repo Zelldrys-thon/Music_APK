@@ -24,7 +24,10 @@ class AmbientGradientView @JvmOverloads constructor(
     defStyleAttr: Int = 0
 ) : View(context, attrs, defStyleAttr) {
 
-    private val baseColor = Color.parseColor("#080714")
+    private var baseColor = Color.parseColor("#080714")
+    private var blobColor1 = Color.parseColor("#703A249E")
+    private var blobColor2 = Color.parseColor("#666E2E52")
+    private var blobColor3 = Color.parseColor("#60183D6E")
     private val blobPaint1 = Paint(Paint.ANTI_ALIAS_FLAG)
     private val blobPaint2 = Paint(Paint.ANTI_ALIAS_FLAG)
     private val blobPaint3 = Paint(Paint.ANTI_ALIAS_FLAG)
@@ -35,32 +38,47 @@ class AmbientGradientView @JvmOverloads constructor(
         setLayerType(LAYER_TYPE_HARDWARE, null)
     }
 
+    fun setThemePalette(base: Int, blob1: Int, blob2: Int, blob3: Int) {
+        baseColor = base
+        blobColor1 = blob1
+        blobColor2 = blob2
+        blobColor3 = blob3
+        if (width > 0 && height > 0) {
+            rebuildShaders(width, height)
+        }
+        invalidate()
+    }
+
     override fun onSizeChanged(w: Int, h: Int, oldw: Int, oldh: Int) {
         super.onSizeChanged(w, h, oldw, oldh)
         if (w > 0 && h > 0) {
-            val r1 = maxOf(w, h) * 0.65f
-            val r2 = maxOf(w, h) * 0.58f
-            val r3 = maxOf(w, h) * 0.62f
-
-            blobPaint1.shader = RadialGradient(
-                0f, 0f, r1,
-                intArrayOf(Color.parseColor("#703A249E"), Color.parseColor("#003A249E")),
-                floatArrayOf(0f, 1f),
-                Shader.TileMode.CLAMP
-            )
-            blobPaint2.shader = RadialGradient(
-                0f, 0f, r2,
-                intArrayOf(Color.parseColor("#666E2E52"), Color.parseColor("#006E2E52")),
-                floatArrayOf(0f, 1f),
-                Shader.TileMode.CLAMP
-            )
-            blobPaint3.shader = RadialGradient(
-                0f, 0f, r3,
-                intArrayOf(Color.parseColor("#60183D6E"), Color.parseColor("#00183D6E")),
-                floatArrayOf(0f, 1f),
-                Shader.TileMode.CLAMP
-            )
+            rebuildShaders(w, h)
         }
+    }
+
+    private fun rebuildShaders(w: Int, h: Int) {
+        val r1 = maxOf(w, h) * 0.65f
+        val r2 = maxOf(w, h) * 0.58f
+        val r3 = maxOf(w, h) * 0.62f
+
+        blobPaint1.shader = RadialGradient(
+            0f, 0f, r1,
+            intArrayOf(blobColor1, blobColor1 and 0x00FFFFFF),
+            floatArrayOf(0f, 1f),
+            Shader.TileMode.CLAMP
+        )
+        blobPaint2.shader = RadialGradient(
+            0f, 0f, r2,
+            intArrayOf(blobColor2, blobColor2 and 0x00FFFFFF),
+            floatArrayOf(0f, 1f),
+            Shader.TileMode.CLAMP
+        )
+        blobPaint3.shader = RadialGradient(
+            0f, 0f, r3,
+            intArrayOf(blobColor3, blobColor3 and 0x00FFFFFF),
+            floatArrayOf(0f, 1f),
+            Shader.TileMode.CLAMP
+        )
     }
 
     override fun onDraw(canvas: Canvas) {

@@ -35,6 +35,7 @@
                 app:tint="@color/text_primary" />
 
             <TextView
+                android:id="@+id/tv_vip_screen_title"
                 android:layout_width="0dp"
                 android:layout_height="wrap_content"
                 android:layout_marginStart="12dp"
@@ -43,6 +44,21 @@
                 android:textColor="@color/text_primary"
                 android:textSize="20sp"
                 android:textStyle="bold" />
+
+            <com.google.android.material.button.MaterialButton
+                android:id="@+id/btn_vip_admin"
+                android:layout_width="wrap_content"
+                android:layout_height="36dp"
+                android:layout_marginEnd="6dp"
+                android:backgroundTint="#28FFFFFF"
+                android:insetTop="0dp"
+                android:insetBottom="0dp"
+                android:text="Admin"
+                android:textAllCaps="false"
+                android:textColor="@color/white"
+                android:textSize="11sp"
+                android:visibility="gone"
+                app:cornerRadius="18dp" />
 
             <com.google.android.material.button.MaterialButton
                 android:id="@+id/btn_refresh_vip"
@@ -358,8 +374,8 @@
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
                     android:layout_marginTop="8dp"
-                    android:lineSpacingExtra="2dp"
-                    android:text="1. Transfer tepat sesuai nominal paket ke rekening BCA di atas.\n2. Masukkan nominal &amp; nama pengirim / referensi transfer di bawah.\n3. Admin akan memverifikasi mutasi sebelum VIP diaktifkan."
+                    android:lineSpacingExtra="3dp"
+                    android:text="1. Transfer sesuai nominal ke BCA admin\n2. Masukkan nama pengirim di bawah\n3. Konfirmasi ke admin, tunggu hingga dikonfirmasi"
                     android:textColor="@color/text_secondary"
                     android:textSize="12sp" />
             </LinearLayout>
@@ -426,8 +442,8 @@
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
                     android:layout_marginTop="8dp"
-                    android:lineSpacingExtra="2dp"
-                    android:text="1. Pindai QRIS asli di atas lewat BCA Mobile / DANA / GoPay / OVO / ShopeePay.\n2. Masukkan nominal tepat sesuai paket yang dipilih.\n3. Karena ini QRIS statis, kirim referensi pembayaran di bawah agar admin memverifikasi mutasi (status menjadi WAITING_VERIFICATION)."
+                    android:lineSpacingExtra="3dp"
+                    android:text="1. Transfer sesuai nominal melalui scan QRIS\n2. Masukkan nama pengirim di bawah\n3. Konfirmasi ke admin, tunggu hingga dikonfirmasi"
                     android:textColor="@color/text_secondary"
                     android:textSize="12sp" />
             </LinearLayout>
@@ -468,6 +484,21 @@
                 android:insetTop="0dp"
                 android:insetBottom="0dp"
                 android:text="Kirim Bukti Pembayaran"
+                android:textAllCaps="false"
+                android:textColor="@color/white"
+                android:textSize="13sp"
+                android:textStyle="bold"
+                app:cornerRadius="12dp" />
+
+            <com.google.android.material.button.MaterialButton
+                android:id="@+id/btn_whatsapp_admin"
+                android:layout_width="match_parent"
+                android:layout_height="42dp"
+                android:layout_marginTop="8dp"
+                android:backgroundTint="#16A34A"
+                android:insetTop="0dp"
+                android:insetBottom="0dp"
+                android:text="Konfirmasi ke Admin via WhatsApp"
                 android:textAllCaps="false"
                 android:textColor="@color/white"
                 android:textSize="13sp"

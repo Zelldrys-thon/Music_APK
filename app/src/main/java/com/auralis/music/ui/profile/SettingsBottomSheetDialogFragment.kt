@@ -50,6 +50,7 @@ class SettingsBottomSheetDialogFragment : ZelloraBottomSheetDialogFragment() {
         setupVersionInfo()
         setupAudioQuality()
         setupFloatingOverlayPreference()
+        setupAppThemeSelector()
         setupCacheInfo()
         setupDeveloperBranding()
 
@@ -180,6 +181,46 @@ class SettingsBottomSheetDialogFragment : ZelloraBottomSheetDialogFragment() {
             } catch (e: Exception) {
                 Toast.makeText(requireContext(), "Nomor: 088216166515", Toast.LENGTH_SHORT).show()
             }
+        }
+    }
+
+    private fun setupAppThemeSelector() {
+        val row = binding.layoutSettingsThemeChips
+        row.removeAllViews()
+        val themeManager = container.appThemeManager
+        val activeId = themeManager.selectedThemeId.value
+        val d = resources.displayMetrics.density
+
+        themeManager.themes.forEach { theme ->
+            val chip = android.widget.TextView(requireContext()).apply {
+                text = if (theme.isVipOnly) "${theme.name} • VIP" else theme.name
+                textSize = 12f
+                setTextColor(android.graphics.Color.WHITE)
+                setPadding((12 * d).toInt(), (7 * d).toInt(), (12 * d).toInt(), (7 * d).toInt())
+                setBackgroundResource(
+                    if (theme.id == activeId) com.auralis.music.R.drawable.bg_chip_selected
+                    else com.auralis.music.R.drawable.bg_chip_unselected
+                )
+                layoutParams = android.widget.LinearLayout.LayoutParams(
+                    ViewGroup.LayoutParams.WRAP_CONTENT,
+                    ViewGroup.LayoutParams.WRAP_CONTENT
+                ).apply { marginEnd = (8 * d).toInt() }
+                setOnClickListener {
+                    if (theme.isVipOnly && !container.vipManager.isVipActiveNow()) {
+                        Toast.makeText(
+                            requireContext(),
+                            "Tema warna aplikasi khusus pengguna Zellora VIP",
+                            Toast.LENGTH_SHORT
+                        ).show()
+                        dismiss()
+                        (activity as? MainActivity)?.openVipUpgrade()
+                    } else {
+                        themeManager.selectTheme(theme.id)
+                        setupAppThemeSelector()
+                    }
+                }
+            }
+            row.addView(chip)
         }
     }
 

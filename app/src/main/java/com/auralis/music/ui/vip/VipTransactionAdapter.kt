@@ -36,7 +36,7 @@ class VipTransactionAdapter(
 
     inner class Holder(private val binding: ItemVipTransactionBinding) : RecyclerView.ViewHolder(binding.root) {
         fun bind(tx: VipTransaction) {
-            binding.tvTxId.text = tx.transactionId
+            binding.tvTxId.text = "${tx.packageName} • ${VipPackageAdapter.formatRupiah(tx.amount)}"
             binding.tvTxStatus.text = tx.status
             binding.tvTxStatus.setTextColor(
                 when (tx.status) {
@@ -51,8 +51,8 @@ class VipTransactionAdapter(
                 "QRIS_GATEWAY" -> "QRIS Dinamis"
                 else -> "QRIS"
             }
-            binding.tvTxMeta.text = "${tx.packageName} • ${VipPackageAdapter.formatRupiah(tx.amount)} • $methodLabel"
-            binding.tvTxExpiry.text = "Dibuat: ${dateFmt.format(Date(tx.createdAt))} • Kedaluwarsa: ${dateFmt.format(Date(tx.expiresAt))}"
+            binding.tvTxMeta.text = "Metode: $methodLabel"
+            binding.tvTxExpiry.text = "Dibuat: ${dateFmt.format(Date(tx.createdAt))}"
             binding.root.setOnClickListener { onClick(tx) }
         }
     }

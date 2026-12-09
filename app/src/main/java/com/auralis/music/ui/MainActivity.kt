@@ -133,7 +133,9 @@ class MainActivity : AppCompatActivity() {
 
         supportFragmentManager.addOnBackStackChangedListener {
             val current = supportFragmentManager.findFragmentById(R.id.fragment_container)
-            val hideBottomNav = current is PosterLiveFragment || current is com.auralis.music.ui.vip.VipUpgradeFragment
+            val hideBottomNav = current is PosterLiveFragment ||
+                current is com.auralis.music.ui.vip.VipUpgradeFragment ||
+                current is com.auralis.music.ui.vip.VipAdminFragment
             binding.bottomNavigation.visibility = if (hideBottomNav) View.GONE else View.VISIBLE
         }
 
@@ -200,6 +202,19 @@ class MainActivity : AppCompatActivity() {
             )
             .replace(R.id.fragment_container, com.auralis.music.ui.vip.VipUpgradeFragment.newInstance())
             .addToBackStack("vip_upgrade")
+            .commit()
+    }
+
+    fun openVipAdmin() {
+        supportFragmentManager.beginTransaction()
+            .setCustomAnimations(
+                R.anim.fragment_enter,
+                R.anim.fragment_exit,
+                R.anim.fragment_enter,
+                R.anim.fragment_exit
+            )
+            .replace(R.id.fragment_container, com.auralis.music.ui.vip.VipAdminFragment.newInstance())
+            .addToBackStack("vip_admin")
             .commit()
     }
 

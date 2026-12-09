@@ -221,6 +221,64 @@ class VipManager(
         }
     }
 
+    fun getSavedAdminKey(): String = prefs.getString(KEY_ADMIN_KEY, "").orEmpty()
+
+    fun saveAdminKey(key: String) {
+        prefs.edit().putString(KEY_ADMIN_KEY, key.trim()).apply()
+    }
+
+    suspend fun fetchAdminTransactions(adminKey: String, statusFilter: String? = null): Result<List<VipTransaction>> =
+        withContext(Dispatchers.IO) {
+            try {
+                val query = if (!statusFilter.isNullOrBlank()) "?status=$statusFilter" else ""
+                val req = Request.Builder()
+                    .url("${getBackendBaseUrl()}api/admin/vip/transactions$query")
+                    .header("X-Admin-Key", adminKey.trim())
+                    .get()
+                    .build()
+                okHttpClient.newCall(req).execute().use { res ->
+                    val body = res.body?.string().orEmpty()
+                    val parsed = runCatching { json.decodeFromString<VipTransactionsResponse>(body) }.getOrNull()
+                    if (!res.isSuccessful || parsed == null) {
+                        return@withContext Result.failure(
+                            IllegalStateException(parsed?.message ?: "Akses ditolak (HTTP ${res.code})")
+                        )
+                    }
+                    Result.success(parsed.data)
+                }
+            } catch (e: Exception) {
+                Result.failure(e)
+            }
+        }
+
+    suspend fun adminReviewTransaction(adminKey: String, transactionId: String, approve: Boolean): Result<VipTransaction> =
+        withContext(Dispatchers.IO) {
+            try {
+                val action = if (approve) "approve" else "reject"
+                val payload = JSONObject().apply {
+                    put("reason", if (approve) "Disetujui dari Admin Panel HP" else "Ditolak dari Admin Panel HP")
+                }.toString()
+                val req = Request.Builder()
+                    .url("${getBackendBaseUrl()}api/admin/vip/transactions/$transactionId/$action")
+                    .header("X-Admin-Key", adminKey.trim())
+                    .post(payload.toRequestBody(JSON_MEDIA_TYPE))
+                    .build()
+                okHttpClient.newCall(req).execute().use { res ->
+                    val body = res.body?.string().orEmpty()
+                    val parsed = runCatching { json.decodeFromString<VipTransactionResponse>(body) }.getOrNull()
+                    if (!res.isSuccessful || parsed?.data == null) {
+                        return@withContext Result.failure(
+                            IllegalStateException(parsed?.message ?: "Gagal memproses (HTTP ${res.code})")
+                        )
+                    }
+                    refreshConfigAndStatus()
+                    Result.success(parsed.data)
+                }
+            } catch (e: Exception) {
+                Result.failure(e)
+            }
+        }
+
     private fun updateVipStatus(status: VipStatus) {
         _vipStatus.value = status
         if (status.serverTime > 0L) {
@@ -243,5 +301,6 @@ class VipManager(
         private const val KEY_BACKEND_URL = "vip_backend_url"
         private const val KEY_CACHED_STATUS = "vip_cached_status"
         private const val KEY_SERVER_TIME = "vip_last_server_time"
+        private const val KEY_ADMIN_KEY = "vip_owner_admin_key"
     }
 }

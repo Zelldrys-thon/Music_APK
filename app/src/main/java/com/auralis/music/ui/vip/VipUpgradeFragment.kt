@@ -1,10 +1,13 @@
 package com.auralis.music.ui.vip
 
+import android.accounts.AccountManager
+import android.app.Activity
 import android.app.Dialog
 import android.content.ClipData
 import android.content.ClipboardManager
 import android.content.ContentValues
 import android.content.Context
+import android.content.Intent
 import android.graphics.Color
 import android.os.Build
 import android.os.Bundle
@@ -16,6 +19,7 @@ import android.view.ViewGroup
 import android.view.Window
 import android.widget.ImageView
 import android.widget.Toast
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.fragment.app.Fragment
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.lifecycleScope
@@ -48,6 +52,24 @@ class VipUpgradeFragment : Fragment() {
     private var selectedMethod: String = "BCA_TRANSFER"
     private var activeTransaction: VipTransaction? = null
 
+    private val chooseGoogleAccountLauncher = registerForActivityResult(
+        ActivityResultContracts.StartActivityForResult()
+    ) { result ->
+        if (result.resultCode == Activity.RESULT_OK) {
+            val pickedEmail = result.data?.getStringExtra(AccountManager.KEY_ACCOUNT_NAME).orEmpty()
+            if (pickedEmail.equals(ADMIN_GOOGLE_EMAIL, ignoreCase = true)) {
+                requireContext().getSharedPreferences("zellora_vip_prefs", Context.MODE_PRIVATE)
+                    .edit()
+                    .putString("verified_admin_google_email", pickedEmail)
+                    .apply()
+                binding.btnVipAdmin.visibility = View.VISIBLE
+                (activity as? com.auralis.music.ui.MainActivity)?.openVipAdmin()
+            } else {
+                Toast.makeText(requireContext(), "Akun Google tidak memiliki akses admin", Toast.LENGTH_SHORT).show()
+            }
+        }
+    }
+
     override fun onCreateView(
         inflater: LayoutInflater,
         container: ViewGroup?,
@@ -63,6 +85,7 @@ class VipUpgradeFragment : Fragment() {
         setupRecyclerViews()
         setupActions()
         observeVipState()
+        updateAdminButtonVisibility()
 
         binding.etVipServerUrl.setText(vipManager.getBackendBaseUrl())
         refreshBackendData()
@@ -92,6 +115,28 @@ class VipUpgradeFragment : Fragment() {
     private fun setupActions() {
         binding.btnVipBack.setOnClickListener {
             parentFragmentManager.popBackStack()
+        }
+
+        binding.btnVipAdmin.setOnClickListener {
+            if (hasAuthorizedAdminGoogleAccount()) {
+                (activity as? com.auralis.music.ui.MainActivity)?.openVipAdmin()
+            }
+        }
+
+        binding.tvVipScreenTitle.setOnLongClickListener {
+            if (hasAuthorizedAdminGoogleAccount()) {
+                binding.btnVipAdmin.visibility = View.VISIBLE
+                (activity as? com.auralis.music.ui.MainActivity)?.openVipAdmin()
+            } else {
+                try {
+                    val intent = AccountManager.newChooseAccountIntent(
+                        null, null, arrayOf("com.google"), null, null, null, null
+                    )
+                    chooseGoogleAccountLauncher.launch(intent)
+                } catch (_: Exception) {
+                }
+            }
+            true
         }
 
         binding.btnRefreshVip.setOnClickListener {
@@ -139,7 +184,7 @@ class VipUpgradeFragment : Fragment() {
                 result.onSuccess { tx ->
                     activeTransaction = tx
                     renderActiveInvoice(tx, vipManager.paymentConfig.value)
-                    Toast.makeText(requireContext(), "Invoice ${tx.transactionId} dibuat", Toast.LENGTH_SHORT).show()
+                    Toast.makeText(requireContext(), "Silakan selesaikan pembayaran ${tx.packageName}", Toast.LENGTH_SHORT).show()
                 }.onFailure { err ->
                     Toast.makeText(requireContext(), err.message ?: "Gagal membuat invoice", Toast.LENGTH_SHORT).show()
                 }
@@ -156,6 +201,19 @@ class VipUpgradeFragment : Fragment() {
         binding.ivQrisPreview.setOnClickListener { showZoomedQrisDialog() }
         binding.btnZoomQris.setOnClickListener { showZoomedQrisDialog() }
         binding.btnSaveQris.setOnClickListener { saveOriginalQrisToGallery() }
+
+        binding.btnWhatsappAdmin.setOnClickListener {
+            val pkgName = activeTransaction?.packageName
+                ?: packageAdapter.getSelectedPackage()?.name
+                ?: "VIP"
+            val msg = "bg saya sudah transfer paket $pkgName"
+            val waUrl = "https://wa.me/6288216166515?text=" + android.net.Uri.encode(msg)
+            try {
+                startActivity(android.content.Intent(android.content.Intent.ACTION_VIEW, android.net.Uri.parse(waUrl)))
+            } catch (_: Exception) {
+                Toast.makeText(requireContext(), "WhatsApp tidak terpasang. Hubungi 088216166515", Toast.LENGTH_LONG).show()
+            }
+        }
 
         binding.btnSubmitProof.setOnClickListener {
             val tx = activeTransaction
@@ -285,7 +343,7 @@ class VipUpgradeFragment : Fragment() {
 
     private fun renderActiveInvoice(tx: VipTransaction, cfg: VipPaymentConfig?) {
         binding.panelActiveInvoice.visibility = View.VISIBLE
-        binding.tvInvoiceHeader.text = "Invoice ${tx.transactionId} • ${tx.status}"
+        binding.tvInvoiceHeader.text = "Pembayaran • ${tx.packageName} (${tx.status})"
         binding.tvInvoiceAmount.text = "Nominal: ${VipPackageAdapter.formatRupiah(tx.amount)}"
         binding.etProofNominal.setText(tx.amount.toString())
 
@@ -360,12 +418,30 @@ class VipUpgradeFragment : Fragment() {
         }
     }
 
+    private fun hasAuthorizedAdminGoogleAccount(): Boolean {
+        val verifiedSaved = requireContext().getSharedPreferences("zellora_vip_prefs", Context.MODE_PRIVATE)
+            .getString("verified_admin_google_email", null)
+        if (verifiedSaved.equals(ADMIN_GOOGLE_EMAIL, ignoreCase = true)) return true
+
+        return try {
+            val accounts = AccountManager.get(requireContext()).getAccountsByType("com.google")
+            accounts.any { it.name.equals(ADMIN_GOOGLE_EMAIL, ignoreCase = true) }
+        } catch (_: Exception) {
+            false
+        }
+    }
+
+    private fun updateAdminButtonVisibility() {
+        binding.btnVipAdmin.visibility = if (hasAuthorizedAdminGoogleAccount()) View.VISIBLE else View.GONE
+    }
+
     override fun onDestroyView() {
         super.onDestroyView()
         _binding = null
     }
 
     companion object {
+        private const val ADMIN_GOOGLE_EMAIL = "anindrazuhairm@gmail.com"
         fun newInstance(): VipUpgradeFragment = VipUpgradeFragment()
     }
 }

@@ -276,15 +276,11 @@ class PosterLiveFragment : Fragment() {
         }
 
         binding.btnPickCustomBg.setOnClickListener {
-            if (requireVipForFeature("Background Poster Custom")) {
-                pickCustomBgLauncher.launch("image/*")
-            }
+            pickCustomBgLauncher.launch("image/*")
         }
 
         binding.btnPickCustomAudio.setOnClickListener {
-            if (requireVipForFeature("Lagu Video Custom")) {
-                pickCustomAudioLauncher.launch("audio/*")
-            }
+            pickCustomAudioLauncher.launch("audio/*")
         }
     }
 
@@ -318,7 +314,6 @@ class PosterLiveFragment : Fragment() {
                     ViewGroup.LayoutParams.WRAP_CONTENT
                 ).apply { marginEnd = (8 * d).toInt() }
                 setOnClickListener {
-                    if (style.isVipOnly && !requireVipForFeature("Format Kartu ${style.label}")) return@setOnClickListener
                     videoSettings = videoSettings.copy(cardStyle = style)
                     binding.posterLiveCanvas.videoSettings = videoSettings
                     renderCardStyleChips()
