@@ -26,7 +26,7 @@ android {
         buildConfigField("String", "JAMENDO_BASE_URL", "\"https://api.jamendo.com/v3.0/\"")
         buildConfigField("String", "JAMENDO_CLIENT_ID", "\"3dce8b55\"")
         buildConfigField("String", "ITUNES_BASE_URL", "\"https://itunes.apple.com/\"")
-        buildConfigField("String", "VIP_BACKEND_BASE_URL", "\"http://10.0.2.2:3000/\"")
+        buildConfigField("String", "VIP_BACKEND_BASE_URL", "\"https://music-apk-two.vercel.app/\"")
         buildConfigField("Boolean", "USE_DUMMY_DATA", "false")
     }
 
