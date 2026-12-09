@@ -1,4 +1,5 @@
 const fs = require('fs');
+const os = require('os');
 const path = require('path');
 const crypto = require('crypto');
 
@@ -72,7 +73,9 @@ function hashToken(token) {
 }
 
 class VipStore {
-  constructor(dbPath = path.join(__dirname, '..', 'data', 'vip-db.json')) {
+  constructor(dbPath = process.env.VERCEL
+    ? path.join(os.tmpdir(), 'zellora-vip-db.json')
+    : path.join(__dirname, '..', 'data', 'vip-db.json')) {
     this.dbPath = dbPath;
     this.state = this._loadOrInit();
   }

@@ -346,4 +346,8 @@ if (require.main === module) {
   });
 }
 
-module.exports = { app, normalizeSpotifyInput, resolveWithScrapr, normalizeToAuralisTracks };
+app.normalizeSpotifyInput = normalizeSpotifyInput;
+app.resolveWithScrapr = resolveWithScrapr;
+app.normalizeToAuralisTracks = normalizeToAuralisTracks;
+app.app = app;
+module.exports = app;
