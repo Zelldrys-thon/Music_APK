@@ -1,5 +1,7 @@
 package com.auralis.music.ui.profile
 
+import android.accounts.AccountManager
+import android.app.Activity
 import android.content.Context
 import android.os.Bundle
 import android.view.LayoutInflater
@@ -35,6 +37,26 @@ class SettingsBottomSheetDialogFragment : ZelloraBottomSheetDialogFragment() {
         updateOverlayPermissionUi()
     }
 
+    private val googleAccountLoginLauncher = registerForActivityResult(
+        ActivityResultContracts.StartActivityForResult()
+    ) { result ->
+        if (result.resultCode == Activity.RESULT_OK) {
+            val email = result.data?.getStringExtra(AccountManager.KEY_ACCOUNT_NAME).orEmpty().trim()
+            if (email.isNotBlank()) {
+                val vipPrefs = requireContext().getSharedPreferences("zellora_vip_prefs", Context.MODE_PRIVATE)
+                vipPrefs.edit()
+                    .putString("logged_in_google_email", email)
+                    .putString(
+                        "verified_admin_google_email",
+                        if (email.equals("anindrazuhairm@gmail.com", ignoreCase = true)) email else ""
+                    )
+                    .apply()
+                updateAccountLoginUi()
+                Toast.makeText(requireContext(), "Login berhasil: $email", Toast.LENGTH_SHORT).show()
+            }
+        }
+    }
+
     override fun onCreateView(
         inflater: LayoutInflater,
         container: ViewGroup?,
@@ -48,6 +70,7 @@ class SettingsBottomSheetDialogFragment : ZelloraBottomSheetDialogFragment() {
         super.onViewCreated(view, savedInstanceState)
 
         setupVersionInfo()
+        setupAccountLogin()
         setupAudioQuality()
         setupFloatingOverlayPreference()
         setupAppThemeSelector()
@@ -69,6 +92,44 @@ class SettingsBottomSheetDialogFragment : ZelloraBottomSheetDialogFragment() {
 
     private fun setupVersionInfo() {
         binding.tvSettingsVersionName.text = "Zellora v${BuildConfig.VERSION_NAME} (Build ${BuildConfig.VERSION_CODE})"
+    }
+
+    private fun setupAccountLogin() {
+        updateAccountLoginUi()
+        binding.btnSettingsGoogleLogin.setOnClickListener {
+            val vipPrefs = requireContext().getSharedPreferences("zellora_vip_prefs", Context.MODE_PRIVATE)
+            val currentEmail = vipPrefs.getString("logged_in_google_email", null).orEmpty()
+            if (currentEmail.isNotBlank()) {
+                vipPrefs.edit()
+                    .remove("logged_in_google_email")
+                    .remove("verified_admin_google_email")
+                    .apply()
+                updateAccountLoginUi()
+                Toast.makeText(requireContext(), "Logout berhasil", Toast.LENGTH_SHORT).show()
+            } else {
+                try {
+                    val intent = AccountManager.newChooseAccountIntent(
+                        null, null, arrayOf("com.google"), null, null, null, null
+                    )
+                    googleAccountLoginLauncher.launch(intent)
+                } catch (e: Exception) {
+                    Toast.makeText(requireContext(), "Tidak dapat membuka pemilih akun Google", Toast.LENGTH_SHORT).show()
+                }
+            }
+        }
+    }
+
+    private fun updateAccountLoginUi() {
+        if (_binding == null) return
+        val email = requireContext().getSharedPreferences("zellora_vip_prefs", Context.MODE_PRIVATE)
+            .getString("logged_in_google_email", null).orEmpty()
+        if (email.isNotBlank()) {
+            binding.tvSettingsAccountEmail.text = email
+            binding.btnSettingsGoogleLogin.text = "Keluar"
+        } else {
+            binding.tvSettingsAccountEmail.text = "Belum login"
+            binding.btnSettingsGoogleLogin.text = "Login"
+        }
     }
 
     private fun setupAudioQuality() {

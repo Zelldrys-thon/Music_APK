@@ -419,16 +419,11 @@ class VipUpgradeFragment : Fragment() {
     }
 
     private fun hasAuthorizedAdminGoogleAccount(): Boolean {
-        val verifiedSaved = requireContext().getSharedPreferences("zellora_vip_prefs", Context.MODE_PRIVATE)
-            .getString("verified_admin_google_email", null)
-        if (verifiedSaved.equals(ADMIN_GOOGLE_EMAIL, ignoreCase = true)) return true
-
-        return try {
-            val accounts = AccountManager.get(requireContext()).getAccountsByType("com.google")
-            accounts.any { it.name.equals(ADMIN_GOOGLE_EMAIL, ignoreCase = true) }
-        } catch (_: Exception) {
-            false
-        }
+        val prefs = requireContext().getSharedPreferences("zellora_vip_prefs", Context.MODE_PRIVATE)
+        val loggedIn = prefs.getString("logged_in_google_email", null)
+        if (loggedIn.equals(ADMIN_GOOGLE_EMAIL, ignoreCase = true)) return true
+        val verifiedSaved = prefs.getString("verified_admin_google_email", null)
+        return verifiedSaved.equals(ADMIN_GOOGLE_EMAIL, ignoreCase = true)
     }
 
     private fun updateAdminButtonVisibility() {
